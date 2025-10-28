@@ -4,7 +4,7 @@
 # Execute this makefile from the object directory:
 #    make -f VVexRiscv.mk
 
-default: /home/l1nui7/projects/vex-vector/build/VexRiscvRomSim
+default: VexRiscvRomSim
 
 ### Constants...
 # Perl executable (from $PERL, defaults to 'perl' if not set)
@@ -64,7 +64,7 @@ SimRom.o: /home/l1nui7/projects/vex-vector/sim/SimRom.cpp
 	$(OBJCACHE) $(CXX) $(CXXFLAGS) $(CPPFLAGS) $(OPT_FAST)  -c -o $@ $<
 
 ### Link rules... (from --exe)
-/home/l1nui7/projects/vex-vector/build/VexRiscvRomSim: $(VK_USER_OBJS) $(VK_GLOBAL_OBJS) $(VM_PREFIX)__ALL.a $(VM_HIER_LIBS)
+VexRiscvRomSim: $(VK_USER_OBJS) $(VK_GLOBAL_OBJS) $(VM_PREFIX)__ALL.a $(VM_HIER_LIBS)
 	$(LINK) $(LDFLAGS) $^ $(LOADLIBES) $(LDLIBS) $(LIBS) $(SC_LIBS) -o $@
 
 

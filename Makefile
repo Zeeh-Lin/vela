@@ -17,17 +17,23 @@ SIM_DIR     = sim
 TEST_DIR    = cpu-tests/tests
 
 # ==============================
-# Files
+# Source Files
 # ==============================
+VERILOG     = $(RTL_DIR)/VexRiscv.v
+ROM_TB_CPP  = $(SIM_DIR)/SimRom.cpp
+TB_CPP      = $(SIM_DIR)/SimMain.cpp
 C_SRC       = $(TEST_DIR)/$(TEST).c
 ASM_SRC     = $(SIM_DIR)/start.S
 LINKER      = $(SIM_DIR)/linker.ld
+
+# ==============================
+# Output Files
+# ==============================
 ELF         = $(BUILD_DIR)/$(TEST).elf
 BIN         = $(BUILD_DIR)/$(TEST).bin
 ASM         = $(BUILD_DIR)/$(TEST).asm
-VERILOG     = $(RTL_DIR)/VexRiscv.v
-TB_CPP      = $(SIM_DIR)/SimMain.cpp
-EXE         = $(BUILD_DIR)/VexRiscvSim
+EXE         = $(OBJ_DIR)/VexRiscvSim
+ROM_EXE     = VexRiscvRomSim
 
 # ==============================
 # Compilation Flags
@@ -36,12 +42,17 @@ CFLAGS      = -march=$(ARCH) -mabi=$(ABI) -nostdlib -O2 -Wall
 LDFLAGS     = -T $(LINKER)
 
 # ==============================
-# Default Build
+# Build Directories
+# ==============================
+$(BUILD_DIR) $(OBJ_DIR):
+	mkdir -p $@
+
+# ==============================
+# Default Build (Binary)
 # ==============================
 all: $(BIN) $(ASM)
 
-$(ELF): $(C_SRC) $(ASM_SRC) $(LINKER)
-	mkdir -p $(BUILD_DIR)
+$(ELF): $(C_SRC) $(ASM_SRC) $(LINKER) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) $(ASM_SRC) $(C_SRC) -o $@
 
 $(BIN): $(ELF)
@@ -51,28 +62,26 @@ $(ASM): $(ELF)
 	$(OBJDUMP) -D $< > $@
 
 # ==============================
-# Verilator Simulation
+# Verilator Simulation (Binary)
 # ==============================
-sim: $(VERILOG) $(TB_CPP) $(BIN)
-	mkdir -p $(BUILD_DIR) $(OBJ_DIR)
+sim: $(VERILOG) $(TB_CPP) $(BIN) | $(BUILD_DIR) $(OBJ_DIR)
 	$(VERILATOR) -Wno-WIDTHTRUNC --cc $(VERILOG) --exe $(TB_CPP) \
-		--build -Mdir $(OBJ_DIR) -o $(abspath $(EXE))
+		--build -Mdir $(OBJ_DIR) -o $(EXE)
 	@echo "Running binary simulation..."
-	@./$(EXE) $(abspath $(BIN))
+	@./$(EXE) $(BIN)
 
 # ==============================
 # Verilator ROM-based Simulation
 # ==============================
-ROM_TB_CPP  = $(SIM_DIR)/SimRom.cpp
-ROM_EXE     = $(BUILD_DIR)/VexRiscvRomSim
-
-sim-rom: $(VERILOG) $(ROM_TB_CPP)
-	mkdir -p $(BUILD_DIR) $(OBJ_DIR)
+rom: $(VERILOG) $(ROM_TB_CPP) | $(OBJ_DIR)
 	$(VERILATOR) -Wno-WIDTHTRUNC --cc $(VERILOG) \
 		--exe $(abspath $(ROM_TB_CPP)) \
-		--build -Mdir $(OBJ_DIR) -o $(abspath $(ROM_EXE))
+		--build -Mdir $(OBJ_DIR) -public-flat-rw -public -o $(ROM_EXE)
+	@echo "ROM simulation build complete."
+
+sim-rom: rom
 	@echo "Running ROM-based simulation..."
-	@./$(ROM_EXE)
+	@./$(OBJ_DIR)/$(ROM_EXE)
 
 # ==============================
 # Clean
@@ -80,4 +89,7 @@ sim-rom: $(VERILOG) $(ROM_TB_CPP)
 clean:
 	rm -rf $(BUILD_DIR) $(OBJ_DIR)
 
-.PHONY: all sim clean
+# ==============================
+# Phony Targets
+# ==============================
+.PHONY: all sim rom sim-rom clean

@@ -17,8 +17,6 @@ class alignas(VL_CACHE_LINE_BYTES) VVexRiscv___024root final : public VerilatedM
     VVexRiscv_VexRiscv* VexRiscv;
 
     // DESIGN SPECIFIC STATE
-    VL_IN8(clk,0,0);
-    VL_IN8(reset,0,0);
     VL_OUT8(iBus_cmd_valid,0,0);
     VL_IN8(iBus_cmd_ready,0,0);
     VL_IN8(iBus_rsp_valid,0,0);
@@ -33,10 +31,12 @@ class alignas(VL_CACHE_LINE_BYTES) VVexRiscv___024root final : public VerilatedM
     VL_OUT8(dBus_cmd_payload_size,1,0);
     VL_IN8(dBus_rsp_ready,0,0);
     VL_IN8(dBus_rsp_error,0,0);
+    VL_IN8(clk,0,0);
+    VL_IN8(reset,0,0);
     CData/*0:0*/ __VstlFirstIteration;
     CData/*0:0*/ __VicoFirstIteration;
-    CData/*0:0*/ __Vtrigprevexpr___TOP__clk__0;
-    CData/*0:0*/ __Vtrigprevexpr___TOP__reset__0;
+    CData/*0:0*/ __Vtrigprevexpr___TOP__VexRiscv__clk__0;
+    CData/*0:0*/ __Vtrigprevexpr___TOP__VexRiscv__reset__0;
     CData/*0:0*/ __VactContinue;
     VL_OUT(iBus_cmd_payload_pc,31,0);
     VL_IN(iBus_rsp_payload_inst,31,0);

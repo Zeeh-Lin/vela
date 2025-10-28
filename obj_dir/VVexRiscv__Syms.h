@@ -32,7 +32,10 @@ class alignas(VL_CACHE_LINE_BYTES)VVexRiscv__Syms final : public VerilatedSyms {
     VVexRiscv_VexRiscv             TOP__VexRiscv;
 
     // SCOPE NAMES
+    VerilatedScope __Vscope_TOP;
     VerilatedScope __Vscope_VexRiscv;
+    VerilatedScope __Vscope_VexRiscv__IBusSimplePlugin_rspJoin_rspBuffer_c;
+    VerilatedScope __Vscope_VexRiscv__IBusSimplePlugin_rspJoin_rspBuffer_c__fifo;
 
     // CONSTRUCTORS
     VVexRiscv__Syms(VerilatedContext* contextp, const char* namep, VVexRiscv* modelp);

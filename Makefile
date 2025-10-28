@@ -32,7 +32,7 @@ LINKER      = $(SIM_DIR)/linker.ld
 ELF         = $(BUILD_DIR)/$(TEST).elf
 BIN         = $(BUILD_DIR)/$(TEST).bin
 ASM         = $(BUILD_DIR)/$(TEST).asm
-EXE         = $(OBJ_DIR)/VexRiscvSim
+EXE         = VexRiscvSim
 ROM_EXE     = VexRiscvRomSim
 
 # ==============================
@@ -68,7 +68,7 @@ sim: $(VERILOG) $(TB_CPP) $(BIN) | $(BUILD_DIR) $(OBJ_DIR)
 	$(VERILATOR) -Wno-WIDTHTRUNC --cc $(VERILOG) --exe $(TB_CPP) \
 		--build -Mdir $(OBJ_DIR) -o $(EXE)
 	@echo "Running binary simulation..."
-	@./$(EXE) $(BIN)
+	@./$(OBJ_DIR)/$(EXE) $(BIN)
 
 # ==============================
 # Verilator ROM-based Simulation

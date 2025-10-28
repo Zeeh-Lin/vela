@@ -107,10 +107,10 @@ VL_ATTR_COLD void VVexRiscv___024root___dump_triggers__act(VVexRiscv___024root* 
         VL_DBG_MSGF("         No triggers active\n");
     }
     if ((1ULL & vlSelfRef.__VactTriggered.word(0U))) {
-        VL_DBG_MSGF("         'act' region trigger index 0 is active: @(posedge VexRiscv.clk)\n");
+        VL_DBG_MSGF("         'act' region trigger index 0 is active: @(posedge clk)\n");
     }
     if ((2ULL & vlSelfRef.__VactTriggered.word(0U))) {
-        VL_DBG_MSGF("         'act' region trigger index 1 is active: @(posedge VexRiscv.reset)\n");
+        VL_DBG_MSGF("         'act' region trigger index 1 is active: @(posedge reset)\n");
     }
 }
 #endif  // VL_DEBUG
@@ -125,10 +125,10 @@ VL_ATTR_COLD void VVexRiscv___024root___dump_triggers__nba(VVexRiscv___024root* 
         VL_DBG_MSGF("         No triggers active\n");
     }
     if ((1ULL & vlSelfRef.__VnbaTriggered.word(0U))) {
-        VL_DBG_MSGF("         'nba' region trigger index 0 is active: @(posedge VexRiscv.clk)\n");
+        VL_DBG_MSGF("         'nba' region trigger index 0 is active: @(posedge clk)\n");
     }
     if ((2ULL & vlSelfRef.__VnbaTriggered.word(0U))) {
-        VL_DBG_MSGF("         'nba' region trigger index 1 is active: @(posedge VexRiscv.reset)\n");
+        VL_DBG_MSGF("         'nba' region trigger index 1 is active: @(posedge reset)\n");
     }
 }
 #endif  // VL_DEBUG
@@ -159,6 +159,6 @@ VL_ATTR_COLD void VVexRiscv___024root___ctor_var_reset(VVexRiscv___024root* vlSe
     vlSelf->dBus_rsp_data = VL_RAND_RESET_I(32);
     vlSelf->clk = VL_RAND_RESET_I(1);
     vlSelf->reset = VL_RAND_RESET_I(1);
-    vlSelf->__Vtrigprevexpr___TOP__VexRiscv__clk__0 = VL_RAND_RESET_I(1);
-    vlSelf->__Vtrigprevexpr___TOP__VexRiscv__reset__0 = VL_RAND_RESET_I(1);
+    vlSelf->__Vtrigprevexpr___TOP__clk__0 = VL_RAND_RESET_I(1);
+    vlSelf->__Vtrigprevexpr___TOP__reset__0 = VL_RAND_RESET_I(1);
 }

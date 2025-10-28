@@ -9,6 +9,8 @@
 VVexRiscv::VVexRiscv(VerilatedContext* _vcontextp__, const char* _vcname__)
     : VerilatedModel{*_vcontextp__}
     , vlSymsp{new VVexRiscv__Syms(contextp(), _vcname__, this)}
+    , clk{vlSymsp->TOP.clk}
+    , reset{vlSymsp->TOP.reset}
     , iBus_cmd_valid{vlSymsp->TOP.iBus_cmd_valid}
     , iBus_cmd_ready{vlSymsp->TOP.iBus_cmd_ready}
     , iBus_rsp_valid{vlSymsp->TOP.iBus_rsp_valid}
@@ -23,8 +25,6 @@ VVexRiscv::VVexRiscv(VerilatedContext* _vcontextp__, const char* _vcname__)
     , dBus_cmd_payload_size{vlSymsp->TOP.dBus_cmd_payload_size}
     , dBus_rsp_ready{vlSymsp->TOP.dBus_rsp_ready}
     , dBus_rsp_error{vlSymsp->TOP.dBus_rsp_error}
-    , clk{vlSymsp->TOP.clk}
-    , reset{vlSymsp->TOP.reset}
     , iBus_cmd_payload_pc{vlSymsp->TOP.iBus_cmd_payload_pc}
     , iBus_rsp_payload_inst{vlSymsp->TOP.iBus_rsp_payload_inst}
     , dBus_cmd_payload_address{vlSymsp->TOP.dBus_cmd_payload_address}

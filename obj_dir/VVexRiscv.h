@@ -31,6 +31,8 @@ class alignas(VL_CACHE_LINE_BYTES) VVexRiscv VL_NOT_FINAL : public VerilatedMode
     // PORTS
     // The application code writes and reads these signals to
     // propagate new values into/out from the Verilated model.
+    VL_IN8(&clk,0,0);
+    VL_IN8(&reset,0,0);
     VL_OUT8(&iBus_cmd_valid,0,0);
     VL_IN8(&iBus_cmd_ready,0,0);
     VL_IN8(&iBus_rsp_valid,0,0);
@@ -45,8 +47,6 @@ class alignas(VL_CACHE_LINE_BYTES) VVexRiscv VL_NOT_FINAL : public VerilatedMode
     VL_OUT8(&dBus_cmd_payload_size,1,0);
     VL_IN8(&dBus_rsp_ready,0,0);
     VL_IN8(&dBus_rsp_error,0,0);
-    VL_IN8(&clk,0,0);
-    VL_IN8(&reset,0,0);
     VL_OUT(&iBus_cmd_payload_pc,31,0);
     VL_IN(&iBus_rsp_payload_inst,31,0);
     VL_OUT(&dBus_cmd_payload_address,31,0);

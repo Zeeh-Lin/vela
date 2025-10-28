@@ -4,6 +4,7 @@
 #include "VVexRiscv___024root__DepSet_hcd8610ab__0.cpp"
 #include "VVexRiscv___024root__DepSet_h0c12cad5__0.cpp"
 #include "VVexRiscv_VexRiscv__DepSet_hd894e8a5__0.cpp"
+#include "VVexRiscv_VexRiscv__DepSet_hd4e48a5e__0.cpp"
 #include "VVexRiscv__Dpi.cpp"
 #include "VVexRiscv__ConstPool_0.cpp"
 #include "VVexRiscv___024root__Slow.cpp"
@@ -11,4 +12,5 @@
 #include "VVexRiscv___024root__DepSet_h0c12cad5__0__Slow.cpp"
 #include "VVexRiscv_VexRiscv__Slow.cpp"
 #include "VVexRiscv_VexRiscv__DepSet_hd894e8a5__0__Slow.cpp"
+#include "VVexRiscv_VexRiscv__DepSet_hd4e48a5e__0__Slow.cpp"
 #include "VVexRiscv__Syms.cpp"

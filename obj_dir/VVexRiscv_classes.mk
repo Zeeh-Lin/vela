@@ -27,6 +27,7 @@ VM_CLASSES_FAST += \
 	VVexRiscv___024root__DepSet_hcd8610ab__0 \
 	VVexRiscv___024root__DepSet_h0c12cad5__0 \
 	VVexRiscv_VexRiscv__DepSet_hd894e8a5__0 \
+	VVexRiscv_VexRiscv__DepSet_hd4e48a5e__0 \
 
 # Generated module classes, non-fast-path, compile with low/medium optimization
 VM_CLASSES_SLOW += \
@@ -36,6 +37,7 @@ VM_CLASSES_SLOW += \
 	VVexRiscv___024root__DepSet_h0c12cad5__0__Slow \
 	VVexRiscv_VexRiscv__Slow \
 	VVexRiscv_VexRiscv__DepSet_hd894e8a5__0__Slow \
+	VVexRiscv_VexRiscv__DepSet_hd4e48a5e__0__Slow \
 
 # Generated support classes, fast-path, compile with highest optimization
 VM_SUPPORT_FAST += \

@@ -23,9 +23,8 @@ void VVexRiscv___024root___eval_triggers__ico(VVexRiscv___024root* vlSelf) {
 #endif
 }
 
-void VVexRiscv___024root___ico_sequent__TOP__0(VVexRiscv___024root* vlSelf);
 void VVexRiscv_VexRiscv___ico_sequent__TOP__VexRiscv__0(VVexRiscv_VexRiscv* vlSelf);
-void VVexRiscv___024root___ico_sequent__TOP__1(VVexRiscv___024root* vlSelf);
+void VVexRiscv___024root___ico_sequent__TOP__0(VVexRiscv___024root* vlSelf);
 
 void VVexRiscv___024root___eval_ico(VVexRiscv___024root* vlSelf) {
     VL_DEBUG_IF(VL_DBG_MSGF("+    VVexRiscv___024root___eval_ico\n"); );
@@ -33,9 +32,8 @@ void VVexRiscv___024root___eval_ico(VVexRiscv___024root* vlSelf) {
     auto& vlSelfRef = std::ref(*vlSelf).get();
     // Body
     if ((1ULL & vlSelfRef.__VicoTriggered.word(0U))) {
-        VVexRiscv___024root___ico_sequent__TOP__0(vlSelf);
         VVexRiscv_VexRiscv___ico_sequent__TOP__VexRiscv__0((&vlSymsp->TOP__VexRiscv));
-        VVexRiscv___024root___ico_sequent__TOP__1(vlSelf);
+        VVexRiscv___024root___ico_sequent__TOP__0(vlSelf);
     }
 }
 
@@ -44,33 +42,10 @@ VL_INLINE_OPT void VVexRiscv___024root___ico_sequent__TOP__0(VVexRiscv___024root
     VVexRiscv__Syms* const __restrict vlSymsp VL_ATTR_UNUSED = vlSelf->vlSymsp;
     auto& vlSelfRef = std::ref(*vlSelf).get();
     // Body
-    vlSymsp->TOP__VexRiscv.dBus_rsp_error = vlSelfRef.dBus_rsp_error;
-    vlSymsp->TOP__VexRiscv.softwareInterrupt = vlSelfRef.softwareInterrupt;
-    vlSymsp->TOP__VexRiscv.externalInterrupt = vlSelfRef.externalInterrupt;
-    vlSymsp->TOP__VexRiscv.timerInterrupt = vlSelfRef.timerInterrupt;
-    vlSymsp->TOP__VexRiscv.dBus_rsp_data = vlSelfRef.dBus_rsp_data;
-    vlSymsp->TOP__VexRiscv.reset = vlSelfRef.reset;
-    vlSymsp->TOP__VexRiscv.clk = vlSelfRef.clk;
-    vlSymsp->TOP__VexRiscv.iBus_rsp_payload_error = vlSelfRef.iBus_rsp_payload_error;
-    vlSymsp->TOP__VexRiscv.iBus_rsp_payload_inst = vlSelfRef.iBus_rsp_payload_inst;
-    vlSymsp->TOP__VexRiscv.iBus_cmd_ready = vlSelfRef.iBus_cmd_ready;
-    vlSymsp->TOP__VexRiscv.iBus_rsp_valid = vlSelfRef.iBus_rsp_valid;
-    vlSymsp->TOP__VexRiscv.dBus_cmd_ready = vlSelfRef.dBus_cmd_ready;
-    vlSymsp->TOP__VexRiscv.dBus_rsp_ready = vlSelfRef.dBus_rsp_ready;
-}
-
-VL_INLINE_OPT void VVexRiscv___024root___ico_sequent__TOP__1(VVexRiscv___024root* vlSelf) {
-    VL_DEBUG_IF(VL_DBG_MSGF("+    VVexRiscv___024root___ico_sequent__TOP__1\n"); );
-    VVexRiscv__Syms* const __restrict vlSymsp VL_ATTR_UNUSED = vlSelf->vlSymsp;
-    auto& vlSelfRef = std::ref(*vlSelf).get();
-    // Body
-    vlSelfRef.dBus_cmd_payload_wr = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_wr;
-    vlSelfRef.dBus_cmd_payload_size = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_size;
-    vlSelfRef.dBus_cmd_payload_data = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_data;
-    vlSelfRef.dBus_cmd_payload_address = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_address;
-    vlSelfRef.dBus_cmd_payload_mask = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_mask;
-    vlSelfRef.dBus_cmd_valid = vlSymsp->TOP__VexRiscv.dBus_cmd_valid;
-    vlSelfRef.iBus_cmd_payload_pc = vlSymsp->TOP__VexRiscv.iBus_cmd_payload_pc;
+    vlSelfRef.dBus_cmd_valid = ((~ (IData)(vlSymsp->TOP__VexRiscv.__PVT__decode_arbitration_isFlushed)) 
+                                & ((~ (IData)(vlSymsp->TOP__VexRiscv.__PVT__memory_arbitration_haltItself)) 
+                                   & (IData)(vlSymsp->TOP__VexRiscv.__VdfgRegularize_h16d7421c_0_19)));
+    vlSelfRef.iBus_cmd_payload_pc = (0xfffffffcU & vlSymsp->TOP__VexRiscv.__PVT__IBusSimplePlugin_fetchPc_pc);
     vlSelfRef.iBus_cmd_valid = vlSymsp->TOP__VexRiscv.iBus_cmd_valid;
 }
 
@@ -83,14 +58,12 @@ void VVexRiscv___024root___eval_triggers__act(VVexRiscv___024root* vlSelf) {
     VVexRiscv__Syms* const __restrict vlSymsp VL_ATTR_UNUSED = vlSelf->vlSymsp;
     auto& vlSelfRef = std::ref(*vlSelf).get();
     // Body
-    vlSelfRef.__VactTriggered.set(0U, ((IData)(vlSymsp->TOP__VexRiscv.clk) 
-                                       & (~ (IData)(vlSelfRef.__Vtrigprevexpr___TOP__VexRiscv__clk__0))));
-    vlSelfRef.__VactTriggered.set(1U, ((IData)(vlSymsp->TOP__VexRiscv.reset) 
-                                       & (~ (IData)(vlSelfRef.__Vtrigprevexpr___TOP__VexRiscv__reset__0))));
-    vlSelfRef.__Vtrigprevexpr___TOP__VexRiscv__clk__0 
-        = vlSymsp->TOP__VexRiscv.clk;
-    vlSelfRef.__Vtrigprevexpr___TOP__VexRiscv__reset__0 
-        = vlSymsp->TOP__VexRiscv.reset;
+    vlSelfRef.__VactTriggered.set(0U, ((IData)(vlSelfRef.clk) 
+                                       & (~ (IData)(vlSelfRef.__Vtrigprevexpr___TOP__clk__0))));
+    vlSelfRef.__VactTriggered.set(1U, ((IData)(vlSelfRef.reset) 
+                                       & (~ (IData)(vlSelfRef.__Vtrigprevexpr___TOP__reset__0))));
+    vlSelfRef.__Vtrigprevexpr___TOP__clk__0 = vlSelfRef.clk;
+    vlSelfRef.__Vtrigprevexpr___TOP__reset__0 = vlSelfRef.reset;
 #ifdef VL_DEBUG
     if (VL_UNLIKELY(vlSymsp->_vm_contextp__->debug())) {
         VVexRiscv___024root___dump_triggers__act(vlSelf);
@@ -102,8 +75,8 @@ void VVexRiscv_VexRiscv___nba_sequent__TOP__VexRiscv__0(VVexRiscv_VexRiscv* vlSe
 void VVexRiscv___024root___nba_sequent__TOP__0(VVexRiscv___024root* vlSelf);
 void VVexRiscv_VexRiscv___nba_sequent__TOP__VexRiscv__1(VVexRiscv_VexRiscv* vlSelf);
 void VVexRiscv_VexRiscv___nba_sequent__TOP__VexRiscv__2(VVexRiscv_VexRiscv* vlSelf);
+void VVexRiscv___024root___nba_sequent__TOP__1(VVexRiscv___024root* vlSelf);
 void VVexRiscv_VexRiscv___nba_comb__TOP__VexRiscv__0(VVexRiscv_VexRiscv* vlSelf);
-void VVexRiscv___024root___nba_comb__TOP__0(VVexRiscv___024root* vlSelf);
 
 void VVexRiscv___024root___eval_nba(VVexRiscv___024root* vlSelf) {
     VL_DEBUG_IF(VL_DBG_MSGF("+    VVexRiscv___024root___eval_nba\n"); );
@@ -119,10 +92,11 @@ void VVexRiscv___024root___eval_nba(VVexRiscv___024root* vlSelf) {
     }
     if ((1ULL & vlSelfRef.__VnbaTriggered.word(0U))) {
         VVexRiscv_VexRiscv___nba_sequent__TOP__VexRiscv__2((&vlSymsp->TOP__VexRiscv));
+        VVexRiscv___024root___nba_sequent__TOP__1(vlSelf);
     }
     if ((3ULL & vlSelfRef.__VnbaTriggered.word(0U))) {
         VVexRiscv_VexRiscv___nba_comb__TOP__VexRiscv__0((&vlSymsp->TOP__VexRiscv));
-        VVexRiscv___024root___nba_comb__TOP__0(vlSelf);
+        VVexRiscv___024root___ico_sequent__TOP__0(vlSelf);
     }
 }
 
@@ -131,19 +105,52 @@ VL_INLINE_OPT void VVexRiscv___024root___nba_sequent__TOP__0(VVexRiscv___024root
     VVexRiscv__Syms* const __restrict vlSymsp VL_ATTR_UNUSED = vlSelf->vlSymsp;
     auto& vlSelfRef = std::ref(*vlSelf).get();
     // Body
-    vlSelfRef.dBus_cmd_payload_wr = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_wr;
-    vlSelfRef.dBus_cmd_payload_size = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_size;
-    vlSelfRef.dBus_cmd_payload_data = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_data;
-    vlSelfRef.dBus_cmd_payload_address = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_address;
-    vlSelfRef.dBus_cmd_payload_mask = vlSymsp->TOP__VexRiscv.dBus_cmd_payload_mask;
+    vlSelfRef.dBus_cmd_payload_address = vlSymsp->TOP__VexRiscv.__PVT__execute_SrcPlugin_addSub;
+    vlSelfRef.dBus_cmd_payload_wr = vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_MEMORY_STORE;
 }
 
-VL_INLINE_OPT void VVexRiscv___024root___nba_comb__TOP__0(VVexRiscv___024root* vlSelf) {
-    VL_DEBUG_IF(VL_DBG_MSGF("+    VVexRiscv___024root___nba_comb__TOP__0\n"); );
+VL_INLINE_OPT void VVexRiscv___024root___nba_sequent__TOP__1(VVexRiscv___024root* vlSelf) {
+    VL_DEBUG_IF(VL_DBG_MSGF("+    VVexRiscv___024root___nba_sequent__TOP__1\n"); );
     VVexRiscv__Syms* const __restrict vlSymsp VL_ATTR_UNUSED = vlSelf->vlSymsp;
     auto& vlSelfRef = std::ref(*vlSelf).get();
     // Body
-    vlSelfRef.dBus_cmd_valid = vlSymsp->TOP__VexRiscv.dBus_cmd_valid;
-    vlSelfRef.iBus_cmd_payload_pc = vlSymsp->TOP__VexRiscv.iBus_cmd_payload_pc;
-    vlSelfRef.iBus_cmd_valid = vlSymsp->TOP__VexRiscv.iBus_cmd_valid;
+    vlSelfRef.dBus_cmd_payload_size = (3U & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_INSTRUCTION 
+                                             >> 0xcU));
+    vlSelfRef.dBus_cmd_payload_data = ((0U == (3U & 
+                                               (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_INSTRUCTION 
+                                                >> 0xcU)))
+                                        ? ((vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2 
+                                            << 0x18U) 
+                                           | ((0xff0000U 
+                                               & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2 
+                                                  << 0x10U)) 
+                                              | ((0xff00U 
+                                                  & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2 
+                                                     << 8U)) 
+                                                 | (0xffU 
+                                                    & vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2))))
+                                        : ((1U == (3U 
+                                                   & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_INSTRUCTION 
+                                                      >> 0xcU)))
+                                            ? ((vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2 
+                                                << 0x10U) 
+                                               | (0xffffU 
+                                                  & vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2))
+                                            : vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_RS2));
+    vlSelfRef.dBus_cmd_payload_mask = (0xfU & (((0U 
+                                                 == 
+                                                 (3U 
+                                                  & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_INSTRUCTION 
+                                                     >> 0xcU)))
+                                                 ? 1U
+                                                 : 
+                                                ((1U 
+                                                  == 
+                                                  (3U 
+                                                   & (vlSymsp->TOP__VexRiscv.__PVT__decode_to_execute_INSTRUCTION 
+                                                      >> 0xcU)))
+                                                  ? 3U
+                                                  : 0xfU)) 
+                                               << (3U 
+                                                   & vlSymsp->TOP__VexRiscv.__PVT__execute_SrcPlugin_addSub)));
 }

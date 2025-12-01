@@ -6,7 +6,7 @@
 
 module VexRiscv (
   output wire          iBus_cmd_valid,
-  input  wire          iBus_cmd_ready,
+  input  wire          iBus_cmd_reaStreamFifoLowLatencydy,
   output wire [31:0]   iBus_cmd_payload_pc,
   input  wire          iBus_rsp_valid,
   input  wire          iBus_rsp_payload_error,

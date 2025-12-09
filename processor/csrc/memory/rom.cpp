@@ -1,6 +1,7 @@
 #include "rom.h"
 #include "common.h"
 #include "engine.h"
+#include "dpi.h"
 
 uint32_t rom[INST_NUM] = {
 0x00500093,   // addi x1, x0, 5       => x1 = 0x0000000000000005
@@ -15,7 +16,7 @@ uint32_t rom[INST_NUM] = {
 };
 
 void rom_init_backdoor(Vtop* top) {
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < INST_NUM; i++) {
         uint32_t instruction = rom[i];
         top->top->u_InstructionRom__DOT__rom[i] = instruction; 
         // Log("Verilog rom[%02d]: 0x%08x <= C++ rom[%02d]: 0x%08x", 
@@ -23,7 +24,7 @@ void rom_init_backdoor(Vtop* top) {
     }
 }
 
-void Vrom_list(uint32_t depth) {
+void Vrom_list(const uint32_t depth) {
     const svScope scope = svGetScopeFromName("TOP.top.u_InstructionRom");
     assert(scope);
     svSetScope(scope);
@@ -33,7 +34,7 @@ void Vrom_list(uint32_t depth) {
 void Crom_list(uint32_t depth) {
     for(int i = 0; i < depth; i++) {
         if(rom[i] == 0) break;
-        Log("C++ rom[%-02d]: 0x%08x", i, rom[i]);
+        Log("C++ rom[%02d]: 0x%08x", i, rom[i]);
     }
 }
 

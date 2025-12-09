@@ -2,9 +2,6 @@
 #define __ENGINE_H__
 
 #include <Vtop.h>
-#include "Vtop_top.h"
-#include <svdpi.h>
-#include "Vtop__Dpi.h"
 
 extern Vtop* top;
 extern VerilatedContext* contextp;

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "common.h"
 #include "engine.h"
+#include "dpi.h"
 
 #define ROM_SIZE 4096  // 4KB ROM
 #define INST_NUM (ROM_SIZE / 4)

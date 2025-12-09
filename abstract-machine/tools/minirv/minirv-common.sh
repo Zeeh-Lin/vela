@@ -21,7 +21,7 @@ sed -E -i -e "s/(l[bhw]u?)${sp}(${reg})${comma}(${symbol})(${sp}[-+]${sp}${symbo
           -e "s/(s[bhw])${sp}(${reg})${comma}(${symbol})(${sp}[-+]${sp}${symbol})?${comma}(${reg})${sp}\$/la \5, \3\4; \1 \2, 0(\5);/" $dst_S
 
 # insert inst-replace.h to each .h files
-minirv_path=$AM_HOME/tools/minirv
+minirv_path=$VEX_AM_HOME/tools/minirv
 lut_bin_path=$minirv_path/lut.bin
 sed -i "1i#include \"$minirv_path/inst-replace.h\"" $dst_S
 flock $minirv_path/.lock -c "test -e $lut_bin_path || (cd $minirv_path && gcc gen-lut.c && ./a.out && rm a.out)"

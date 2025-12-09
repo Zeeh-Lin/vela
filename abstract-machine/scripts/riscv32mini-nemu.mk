@@ -1,7 +1,7 @@
-include $(AM_HOME)/scripts/isa/riscv.mk
-include $(AM_HOME)/scripts/platform/nemu.mk
+include $(VEX_AM_HOME)/scripts/isa/riscv.mk
+include $(VEX_AM_HOME)/scripts/platform/nemu.mk
 
-export PATH := $(PATH):$(abspath $(AM_HOME)/tools/rvmini)
+export PATH := $(PATH):$(abspath $(VEX_AM_HOME)/tools/rvmini)
 CC = rvmini-gcc
 AS = rvmini-gcc
 CXX = rvmini-g++

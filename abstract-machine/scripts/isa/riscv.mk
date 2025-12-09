@@ -4,5 +4,5 @@ CFLAGS        += $(COMMON_CFLAGS) -static
 ASFLAGS       += $(COMMON_CFLAGS) -O0
 LDFLAGS       += -melf64lriscv
 
-# overwrite ARCH_H defined in $(AM_HOME)/Makefile
+# overwrite ARCH_H defined in $(VEX_AM_HOME)/Makefile
 ARCH_H := arch/riscv.h

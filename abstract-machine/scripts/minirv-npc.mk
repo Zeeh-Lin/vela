@@ -1,7 +1,7 @@
-include $(AM_HOME)/scripts/isa/riscv.mk
-include $(AM_HOME)/scripts/platform/npc.mk
+include $(VEX_AM_HOME)/scripts/isa/riscv.mk
+include $(VEX_AM_HOME)/scripts/platform/npc.mk
 
-export PATH := $(PATH):$(abspath $(AM_HOME)/tools/minirv)
+export PATH := $(PATH):$(abspath $(VEX_AM_HOME)/tools/minirv)
 CC = minirv-gcc
 AS = minirv-gcc
 CXX = minirv-g++

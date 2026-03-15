@@ -13,3 +13,4 @@
 当前文档：
 
 - [轻量向量处理器第一轮实现记录](./implementation-light-vector-v1.md)
+- [LightVectorPlugin 回归失败排查记录](./validation-light-vector-regression-debug.md)

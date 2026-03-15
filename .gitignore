@@ -1,3 +1,34 @@
-build/
-.vscode/
+# Root-level tooling
 node_modules/
+.vscode/
+.idea/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Legacy processor build output
+processor/build/
+
+# Prototype generated output
+prototype/target/
+prototype/project/target/
+prototype/project/project/
+prototype/.bsp/
+prototype/.metals/
+prototype/.scala-build/
+prototype/rtl/
+
+# Common simulation/generated files
+*.log
+*.tmp
+*.bak
+*.jou
+*.wdb
+*.vcd
+*.fst
+*.gtkw
+*.lst

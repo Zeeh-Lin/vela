@@ -8,7 +8,6 @@ object GenLightVectorProcessor extends App {
   def cpu() = new VexRiscv(
     config = VexRiscvConfig(
       plugins = List(
-        new LightVectorPlugin(laneCount = 2, maxVectorLen = 8),
         new CsrPlugin(CsrPluginConfig.small),
         new IBusSimplePlugin(
           resetVector = 0x00000000L,
@@ -48,6 +47,7 @@ object GenLightVectorProcessor extends App {
           earlyBranch = false,
           catchAddressMisaligned = false
         ),
+        new LightVectorPlugin(laneCount = 2, maxVectorLen = 8),
         new YamlPlugin("cpu0.yaml")
       )
     )

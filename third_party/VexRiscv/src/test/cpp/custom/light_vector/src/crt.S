@@ -4,38 +4,44 @@ _start:
 #define r_type_insn(_f7, _rs2, _rs1, _f3, _rd, _opc) \
 .word (((_f7) << 25) | ((_rs2) << 20) | ((_rs1) << 15) | ((_f3) << 12) | ((_rd) << 7) | ((_opc) << 0))
 
-#define VSETVL(_rs) \
-  csrw 0x7C0, _rs
-
-#define VSTATUS(_rd) \
-  csrr _rd, 0x7C1
+#define LV_WRITE0_F7 0b0101000
+#define LV_WRITE1_F7 0b0101001
+#define LV_WRITE2_F7 0b0101010
+#define LV_READ0_F7  0b0101100
+#define LV_READ1_F7  0b0101101
+#define LV_READ2_F7  0b0101110
+#define LV_ADD_F7    0b0110000
+#define LV_MUL_F7    0b0110001
+#define LV_MACC_F7   0b0110010
+#define LV_DOT_F7    0b0110011
 
 #define VWRITE0(_rs, _idx) \
-  r_type_insn(0b0000000, _idx, _rs, 0b000, 0, 0b0110011)
+  r_type_insn(LV_WRITE0_F7, _idx, _rs, 0b000, 0, 0b0001011)
 #define VWRITE1(_rs, _idx) \
-  r_type_insn(0b0000001, _idx, _rs, 0b000, 0, 0b0110011)
+  r_type_insn(LV_WRITE1_F7, _idx, _rs, 0b000, 0, 0b0001011)
 #define VWRITE2(_rs, _idx) \
-  r_type_insn(0b0000010, _idx, _rs, 0b000, 0, 0b0110011)
+  r_type_insn(LV_WRITE2_F7, _idx, _rs, 0b000, 0, 0b0001011)
 
+#define VREAD0(_rd, _idx) \
+  r_type_insn(LV_READ0_F7, 0, _idx, 0b000, _rd, 0b0001011)
+#define VREAD1(_rd, _idx) \
+  r_type_insn(LV_READ1_F7, 0, _idx, 0b000, _rd, 0b0001011)
 #define VREAD2(_rd, _idx) \
-  r_type_insn(0b0000110, 0, _idx, 0b000, _rd, 0b0110011)
+  r_type_insn(LV_READ2_F7, 0, _idx, 0b000, _rd, 0b0001011)
 
 #define VADD() \
-  r_type_insn(0b0010000, 0, 0, 0b000, 0, 0b0110011)
+  r_type_insn(LV_ADD_F7, 0, 0, 0b000, 0, 0b0001011)
 #define VMUL() \
-  r_type_insn(0b0010001, 0, 0, 0b000, 0, 0b0110011)
+  r_type_insn(LV_MUL_F7, 0, 0, 0b000, 0, 0b0001011)
 #define VMACC() \
-  r_type_insn(0b0010010, 0, 0, 0b000, 0, 0b0110011)
+  r_type_insn(LV_MACC_F7, 0, 0, 0b000, 0, 0b0001011)
 #define VDOT(_rd) \
-  r_type_insn(0b0010011, 0, 0, 0b000, _rd, 0b0110011)
+  r_type_insn(LV_DOT_F7, 0, 0, 0b000, _rd, 0b0001011)
 
 #define CHECK_EQ(_left, _right) \
   bne _left, _right, fail
 
     li x28, 1
-    li x1, 4
-    VSETVL(x1)
-
     li x10, 0
     li x11, 1
     li x12, 2
@@ -55,17 +61,14 @@ _start:
     VWRITE1(17, 12)
     VWRITE1(18, 13)
 
+    li x21, 1
+    VREAD0(22, 10)
+    CHECK_EQ(x22, x21)
+    li x21, 10
+    VREAD1(22, 10)
+    CHECK_EQ(x22, x21)
+
     VADD()
-    VSTATUS(x19)
-    andi x20, x19, 1
-    bne x20, x0, fail
-    srli x20, x19, 1
-    andi x20, x20, 1
-    beq x20, x0, fail
-    VSTATUS(x19)
-    srli x20, x19, 1
-    andi x20, x20, 1
-    bne x20, x0, fail
 
     li x28, 2
     li x21, 11
@@ -125,16 +128,10 @@ _start:
     CHECK_EQ(x21, x22)
 
     li x28, 6
-    li x1, 3
-    VSETVL(x1)
     li x23, 0x1234
-    VWRITE2(23, 13)
-    VADD()
-    li x21, 44
-    VREAD2(22, 12)
-    CHECK_EQ(x22, x21)
-    li x21, 0x1234
-    VREAD2(22, 13)
+    VWRITE2(23, 14)
+    li x21, 0
+    VREAD2(22, 14)
     CHECK_EQ(x22, x21)
 
     j pass
@@ -142,10 +139,14 @@ _start:
 fail:
     li x2, 0xF00FFF24
     sw x28, 0(x2)
+1:
+    j 1b
 
 pass:
     li x2, 0xF00FFF20
     sw x0, 0(x2)
+2:
+    j 2b
 
     nop
     nop

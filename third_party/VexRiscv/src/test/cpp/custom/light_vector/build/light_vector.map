@@ -18,20 +18,20 @@ END GROUP
 LOAD /opt/riscv/bin/../lib/gcc/riscv-none-elf/15.2.0/rv32i/ilp32/libgcc.a
                 0x00000000                        . = 0x0
 
-.crt_section    0x00000000      0x1bc
+.crt_section    0x00000000      0x190
                 0x00000000                        . = ALIGN (0x4)
  *crt.o(.text)
- .text          0x00000000      0x1bc build/src/crt.o
+ .text          0x00000000      0x190 build/src/crt.o
                 0x00000000                _start
 OUTPUT(build/light_vector.elf elf32-littleriscv)
 
-.data           0x000001bc        0x0
- .data          0x000001bc        0x0 build/src/crt.o
+.data           0x00000190        0x0
+ .data          0x00000190        0x0 build/src/crt.o
 
-.bss            0x000001bc        0x0
- .bss           0x000001bc        0x0 build/src/crt.o
+.bss            0x00000190        0x0
+ .bss           0x00000190        0x0 build/src/crt.o
 
 .riscv.attributes
-                0x00000000       0x27
+                0x00000000       0x23
  .riscv.attributes
-                0x00000000       0x27 build/src/crt.o
+                0x00000000       0x23 build/src/crt.o

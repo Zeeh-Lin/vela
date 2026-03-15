@@ -6,117 +6,106 @@ Disassembly of section .crt_section:
 
 00000000 <_start>:
    0:	00100e13          	li	t3,1
-   4:	00400093          	li	ra,4
-   8:	7c009073          	csrw	0x7c0,ra
-   c:	00000513          	li	a0,0
-  10:	00100593          	li	a1,1
-  14:	00200613          	li	a2,2
-  18:	00300693          	li	a3,3
-  1c:	00400713          	li	a4,4
-  20:	00a00793          	li	a5,10
-  24:	01400813          	li	a6,20
-  28:	01e00893          	li	a7,30
-  2c:	02800913          	li	s2,40
-  30:	00a58033          	.word	0x00a58033
-  34:	00b60033          	.word	0x00b60033
-  38:	00c68033          	.word	0x00c68033
-  3c:	00d70033          	.word	0x00d70033
-  40:	02a78033          	.word	0x02a78033
-  44:	02b80033          	.word	0x02b80033
-  48:	02c88033          	.word	0x02c88033
-  4c:	02d90033          	.word	0x02d90033
-  50:	20000033          	.word	0x20000033
-  54:	7c1029f3          	csrr	s3,0x7c1
-  58:	0019fa13          	andi	s4,s3,1
-  5c:	120a1863          	bnez	s4,18c <fail>
-  60:	0019da13          	srli	s4,s3,0x1
-  64:	001a7a13          	andi	s4,s4,1
-  68:	120a0263          	beqz	s4,18c <fail>
-  6c:	7c1029f3          	csrr	s3,0x7c1
-  70:	0019da13          	srli	s4,s3,0x1
-  74:	001a7a13          	andi	s4,s4,1
-  78:	100a1a63          	bnez	s4,18c <fail>
-  7c:	00200e13          	li	t3,2
-  80:	00b00a93          	li	s5,11
-  84:	0c050b33          	.word	0x0c050b33
-  88:	115b1263          	bne	s6,s5,18c <fail>
-  8c:	01600a93          	li	s5,22
-  90:	0c058b33          	.word	0x0c058b33
-  94:	0f5b1c63          	bne	s6,s5,18c <fail>
-  98:	02100a93          	li	s5,33
-  9c:	0c060b33          	.word	0x0c060b33
-  a0:	0f5b1663          	bne	s6,s5,18c <fail>
-  a4:	02c00a93          	li	s5,44
-  a8:	0c068b33          	.word	0x0c068b33
-  ac:	0f5b1063          	bne	s6,s5,18c <fail>
-  b0:	00300e13          	li	t3,3
-  b4:	22000033          	.word	0x22000033
-  b8:	00a00a93          	li	s5,10
-  bc:	0c050b33          	.word	0x0c050b33
-  c0:	0d5b1663          	bne	s6,s5,18c <fail>
-  c4:	02800a93          	li	s5,40
-  c8:	0c058b33          	.word	0x0c058b33
-  cc:	0d5b1063          	bne	s6,s5,18c <fail>
-  d0:	05a00a93          	li	s5,90
-  d4:	0c060b33          	.word	0x0c060b33
-  d8:	0b5b1a63          	bne	s6,s5,18c <fail>
-  dc:	0a000a93          	li	s5,160
-  e0:	0c068b33          	.word	0x0c068b33
-  e4:	0b5b1463          	bne	s6,s5,18c <fail>
-  e8:	00400e13          	li	t3,4
-  ec:	06400b93          	li	s7,100
-  f0:	0c800c13          	li	s8,200
-  f4:	12c00c93          	li	s9,300
-  f8:	19000d13          	li	s10,400
-  fc:	04ab8033          	.word	0x04ab8033
- 100:	04bc0033          	.word	0x04bc0033
- 104:	04cc8033          	.word	0x04cc8033
- 108:	04dd0033          	.word	0x04dd0033
- 10c:	24000033          	.word	0x24000033
- 110:	06e00a93          	li	s5,110
- 114:	0c050b33          	.word	0x0c050b33
- 118:	075b1a63          	bne	s6,s5,18c <fail>
- 11c:	0f000a93          	li	s5,240
- 120:	0c058b33          	.word	0x0c058b33
- 124:	075b1463          	bne	s6,s5,18c <fail>
- 128:	18600a93          	li	s5,390
- 12c:	0c060b33          	.word	0x0c060b33
- 130:	055b1e63          	bne	s6,s5,18c <fail>
- 134:	23000a93          	li	s5,560
- 138:	0c068b33          	.word	0x0c068b33
- 13c:	055b1863          	bne	s6,s5,18c <fail>
- 140:	00500e13          	li	t3,5
- 144:	26000ab3          	.word	0x26000ab3
- 148:	12c00b13          	li	s6,300
- 14c:	056a9063          	bne	s5,s6,18c <fail>
- 150:	00600e13          	li	t3,6
- 154:	00300093          	li	ra,3
- 158:	7c009073          	csrw	0x7c0,ra
- 15c:	00001bb7          	lui	s7,0x1
- 160:	234b8b93          	addi	s7,s7,564 # 1234 <pass+0x109c>
- 164:	04db8033          	.word	0x04db8033
- 168:	20000033          	.word	0x20000033
- 16c:	02c00a93          	li	s5,44
- 170:	0c060b33          	.word	0x0c060b33
- 174:	015b1c63          	bne	s6,s5,18c <fail>
- 178:	00001ab7          	lui	s5,0x1
- 17c:	234a8a93          	addi	s5,s5,564 # 1234 <pass+0x109c>
- 180:	0c068b33          	.word	0x0c068b33
- 184:	015b1463          	bne	s6,s5,18c <fail>
- 188:	0100006f          	j	198 <pass>
+   4:	00000513          	li	a0,0
+   8:	00100593          	li	a1,1
+   c:	00200613          	li	a2,2
+  10:	00300693          	li	a3,3
+  14:	00400713          	li	a4,4
+  18:	00a00793          	li	a5,10
+  1c:	01400813          	li	a6,20
+  20:	01e00893          	li	a7,30
+  24:	02800913          	li	s2,40
+  28:	50a5800b          	.word	0x50a5800b
+  2c:	50b6000b          	.word	0x50b6000b
+  30:	50c6800b          	.word	0x50c6800b
+  34:	50d7000b          	.word	0x50d7000b
+  38:	52a7800b          	.word	0x52a7800b
+  3c:	52b8000b          	.word	0x52b8000b
+  40:	52c8800b          	.word	0x52c8800b
+  44:	52d9000b          	.word	0x52d9000b
+  48:	00100a93          	li	s5,1
+  4c:	58050b0b          	.word	0x58050b0b
+  50:	115b1463          	bne	s6,s5,158 <fail>
+  54:	00a00a93          	li	s5,10
+  58:	5a050b0b          	.word	0x5a050b0b
+  5c:	0f5b1e63          	bne	s6,s5,158 <fail>
+  60:	6000000b          	.word	0x6000000b
+  64:	00200e13          	li	t3,2
+  68:	00b00a93          	li	s5,11
+  6c:	5c050b0b          	.word	0x5c050b0b
+  70:	0f5b1463          	bne	s6,s5,158 <fail>
+  74:	01600a93          	li	s5,22
+  78:	5c058b0b          	.word	0x5c058b0b
+  7c:	0d5b1e63          	bne	s6,s5,158 <fail>
+  80:	02100a93          	li	s5,33
+  84:	5c060b0b          	.word	0x5c060b0b
+  88:	0d5b1863          	bne	s6,s5,158 <fail>
+  8c:	02c00a93          	li	s5,44
+  90:	5c068b0b          	.word	0x5c068b0b
+  94:	0d5b1263          	bne	s6,s5,158 <fail>
+  98:	00300e13          	li	t3,3
+  9c:	6200000b          	.word	0x6200000b
+  a0:	00a00a93          	li	s5,10
+  a4:	5c050b0b          	.word	0x5c050b0b
+  a8:	0b5b1863          	bne	s6,s5,158 <fail>
+  ac:	02800a93          	li	s5,40
+  b0:	5c058b0b          	.word	0x5c058b0b
+  b4:	0b5b1263          	bne	s6,s5,158 <fail>
+  b8:	05a00a93          	li	s5,90
+  bc:	5c060b0b          	.word	0x5c060b0b
+  c0:	095b1c63          	bne	s6,s5,158 <fail>
+  c4:	0a000a93          	li	s5,160
+  c8:	5c068b0b          	.word	0x5c068b0b
+  cc:	095b1663          	bne	s6,s5,158 <fail>
+  d0:	00400e13          	li	t3,4
+  d4:	06400b93          	li	s7,100
+  d8:	0c800c13          	li	s8,200
+  dc:	12c00c93          	li	s9,300
+  e0:	19000d13          	li	s10,400
+  e4:	54ab800b          	.word	0x54ab800b
+  e8:	54bc000b          	.word	0x54bc000b
+  ec:	54cc800b          	.word	0x54cc800b
+  f0:	54dd000b          	.word	0x54dd000b
+  f4:	6400000b          	.word	0x6400000b
+  f8:	06e00a93          	li	s5,110
+  fc:	5c050b0b          	.word	0x5c050b0b
+ 100:	055b1c63          	bne	s6,s5,158 <fail>
+ 104:	0f000a93          	li	s5,240
+ 108:	5c058b0b          	.word	0x5c058b0b
+ 10c:	055b1663          	bne	s6,s5,158 <fail>
+ 110:	18600a93          	li	s5,390
+ 114:	5c060b0b          	.word	0x5c060b0b
+ 118:	055b1063          	bne	s6,s5,158 <fail>
+ 11c:	23000a93          	li	s5,560
+ 120:	5c068b0b          	.word	0x5c068b0b
+ 124:	035b1a63          	bne	s6,s5,158 <fail>
+ 128:	00500e13          	li	t3,5
+ 12c:	66000a8b          	.word	0x66000a8b
+ 130:	12c00b13          	li	s6,300
+ 134:	036a9263          	bne	s5,s6,158 <fail>
+ 138:	00600e13          	li	t3,6
+ 13c:	00001bb7          	lui	s7,0x1
+ 140:	234b8b93          	addi	s7,s7,564 # 1234 <pass+0x10cc>
+ 144:	54eb800b          	.word	0x54eb800b
+ 148:	00000a93          	li	s5,0
+ 14c:	5c070b0b          	.word	0x5c070b0b
+ 150:	015b1463          	bne	s6,s5,158 <fail>
+ 154:	0140006f          	j	168 <pass>
 
-0000018c <fail>:
- 18c:	f0100137          	lui	sp,0xf0100
- 190:	f2410113          	addi	sp,sp,-220 # f00fff24 <pass+0xf00ffd8c>
- 194:	01c12023          	sw	t3,0(sp)
+00000158 <fail>:
+ 158:	f0100137          	lui	sp,0xf0100
+ 15c:	f2410113          	addi	sp,sp,-220 # f00fff24 <pass+0xf00ffdbc>
+ 160:	01c12023          	sw	t3,0(sp)
+ 164:	0000006f          	j	164 <fail+0xc>
 
-00000198 <pass>:
- 198:	f0100137          	lui	sp,0xf0100
- 19c:	f2010113          	addi	sp,sp,-224 # f00fff20 <pass+0xf00ffd88>
- 1a0:	00012023          	sw	zero,0(sp)
- 1a4:	00000013          	nop
- 1a8:	00000013          	nop
- 1ac:	00000013          	nop
- 1b0:	00000013          	nop
- 1b4:	00000013          	nop
- 1b8:	00000013          	nop
+00000168 <pass>:
+ 168:	f0100137          	lui	sp,0xf0100
+ 16c:	f2010113          	addi	sp,sp,-224 # f00fff20 <pass+0xf00ffdb8>
+ 170:	00012023          	sw	zero,0(sp)
+ 174:	0000006f          	j	174 <pass+0xc>
+ 178:	00000013          	nop
+ 17c:	00000013          	nop
+ 180:	00000013          	nop
+ 184:	00000013          	nop
+ 188:	00000013          	nop
+ 18c:	00000013          	nop

@@ -1901,7 +1901,6 @@ public:
 			if(riscvRefEnable) cout << hex << " REF PC=" << riscvRef.lastPc << " REF I=" << riscvRef.lastInstruction << dec;
 			cout << " time=" << i;
 			cout << endl;
-
 			cycles += instanceCycles;
 			staticMutex.unlock();
 			failed = true;

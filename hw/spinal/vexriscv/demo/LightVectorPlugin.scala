@@ -5,9 +5,21 @@ import vexriscv.plugin.{CsrInterface, Plugin}
 import vexriscv.{DecoderService, Stageable, VexRiscv}
 
 object LightVectorPlugin {
-  val VSETVL_CSR = 0x7C0
-  val VSTATUS_CSR = 0x7C1
-  val VINFO_CSR = 0x7C2
+  val VSETVL_CSR = 0xB10
+  val VSTATUS_CSR = 0xB11
+  val VINFO_CSR = 0xB12
+
+  // Use a dedicated funct7 range to avoid colliding with standard R-type ops such as ADD/SUB/MUL.
+  val FunctWrite0 = 0x28
+  val FunctWrite1 = 0x29
+  val FunctWrite2 = 0x2A
+  val FunctRead0 = 0x2C
+  val FunctRead1 = 0x2D
+  val FunctRead2 = 0x2E
+  val FunctExecAdd = 0x30
+  val FunctExecMul = 0x31
+  val FunctExecMacc = 0x32
+  val FunctExecDot = 0x33
 
   val KindWidth = 2
   val KindNone = 0
@@ -21,9 +33,9 @@ object LightVectorPlugin {
   val OpMacc = 2
   val OpDot = 3
 
-  def customR(funct7: Int): MaskedLiteral = {
+  def customOpcode(funct7: Int): MaskedLiteral = {
     val bits = String.format("%7s", Integer.toBinaryString(funct7)).replace(' ', '0')
-    MaskedLiteral(s"${bits}----------000-----0110011")
+    MaskedLiteral(s"${bits}----------000-----0001011")
   }
 }
 
@@ -47,7 +59,7 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
 
     def addWrite(funct7: Int, bank: Int): Unit = {
       decoderService.add(
-        key = customR(funct7),
+        key = customOpcode(funct7),
         List(
           VECTOR_KIND -> U(KindWrite, KindWidth bits),
           VECTOR_BANK -> U(bank, 2 bits),
@@ -59,7 +71,7 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
 
     def addRead(funct7: Int, bank: Int): Unit = {
       decoderService.add(
-        key = customR(funct7),
+        key = customOpcode(funct7),
         List(
           VECTOR_KIND -> U(KindRead, KindWidth bits),
           VECTOR_BANK -> U(bank, 2 bits),
@@ -73,7 +85,7 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
 
     def addExec(funct7: Int, op: Int): Unit = {
       decoderService.add(
-        key = customR(funct7),
+        key = customOpcode(funct7),
         List(
           VECTOR_KIND -> U(KindExec, KindWidth bits),
           VECTOR_OP -> U(op, OpWidth bits),
@@ -82,18 +94,18 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
       )
     }
 
-    addWrite(funct7 = 0x00, bank = 0)
-    addWrite(funct7 = 0x01, bank = 1)
-    addWrite(funct7 = 0x02, bank = 2)
+    addWrite(funct7 = FunctWrite0, bank = 0)
+    addWrite(funct7 = FunctWrite1, bank = 1)
+    addWrite(funct7 = FunctWrite2, bank = 2)
 
-    addRead(funct7 = 0x04, bank = 0)
-    addRead(funct7 = 0x05, bank = 1)
-    addRead(funct7 = 0x06, bank = 2)
+    addRead(funct7 = FunctRead0, bank = 0)
+    addRead(funct7 = FunctRead1, bank = 1)
+    addRead(funct7 = FunctRead2, bank = 2)
 
-    addExec(funct7 = 0x10, op = OpAdd)
-    addExec(funct7 = 0x11, op = OpMul)
-    addExec(funct7 = 0x12, op = OpMacc)
-    addExec(funct7 = 0x13, op = OpDot)
+    addExec(funct7 = FunctExecAdd, op = OpAdd)
+    addExec(funct7 = FunctExecMul, op = OpMul)
+    addExec(funct7 = FunctExecMacc, op = OpMacc)
+    addExec(funct7 = FunctExecDot, op = OpDot)
   }
 
   override def build(pipeline: VexRiscv): Unit = {
@@ -104,9 +116,16 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
     val vlWidth = log2Up(maxVectorLen + 1)
 
     val state = pipeline plug new Area {
-      val vectorBanks = Vec.fill(3)(Vec.fill(maxVectorLen)(Reg(UInt(32 bits)) init (0)))
+      def mkBankCell() = {
+        val cell = Reg(UInt(32 bits)) init (0)
+        cell.addAttribute(Verilator.public)
+        cell
+      }
 
-      val vlCsr = Reg(UInt(32 bits)) init (0)
+      val vectorBanks = Vec.fill(3)(Vec.fill(maxVectorLen)(mkBankCell()))
+
+      val vlDefault = math.min(maxVectorLen, 4)
+      val vlCsr = Reg(UInt(32 bits)) init (vlDefault)
       val doneSticky = Reg(Bool()) init (False)
 
       def effectiveVlFrom(raw: UInt): UInt = {

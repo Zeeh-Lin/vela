@@ -1,42 +1,29 @@
-# SpinalHDL Base Project
+# Acc Workbench
 
-This repository is a base project to help Spinal users set-up project without knowledge about Scala and SBT.
+This repository now builds from the root `sbt` project and vendors the `VexRiscv` CPU sources directly into `hw/spinal`.
 
+- Main CPU package: `vexriscv.*`
+- Root build tool: `sbt`
+- Vendored CPU sources: `hw/spinal/vexriscv`
+- Extra vendored dependency used by VexRiscv demos: `hw/spinal/spinal/lib/eda/icestorm`
 
-## If it is your are learning SpinalHDL
-
-You can follow the tutorial on the [Getting Started](https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Getting%20Started/index.html) page.
-
-More specifically:
-
-* instructions to install tools can be found on the [Install and setup](https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Getting%20Started/Install%20and%20setup.html#install-and-setup) page
-* instructions to get this repository locally are available in the [Create a SpinalHDL project](https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Getting%20Started/Install%20and%20setup.html#create-a-spinalhdl-project) section.
-
-
-### TL;DR Things have already been set up in my environment, how do I run things to try SpinalHDL?
-
-Once in the `SpinalTemplateSbt` directory, when tools are installed, the commands below can be run to use `sbt`.
+## Basic Commands
 
 ```sh
-// To generate the Verilog from the example
-sbt "runMain projectname.MyTopLevelVerilog"
+# Compile the whole root project, including the vendored VexRiscv sources
+sbt compile
 
-// To generate the VHDL from the example
-sbt "runMain projectname.MyTopLevelVhdl"
+# Generate the minimal packed-vector-add CPU RTL
+sbt "runMain vexriscv.demo.GenCustomSimdAdd"
 
-// To run the testbench
+# Run the template smoke simulation that still lives in the repo
 sbt "runMain projectname.MyTopLevelSim"
 ```
-
-* The example hardware description is into `hw/spinal/projectname/MyTopLevel.scala`
-* The testbench is into `hw/spinal/projectname/MyTopLevelSim.scala`
-
-When you really start working with SpinalHDL, it is recommended (both for comfort and efficiency) to use an IDE, see the [Getting started](https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Getting%20Started/index.html).
 
 
 ## Light Vector Add Demo
 
-This repository now includes a minimal packed-vector add path based on the existing `VexRiscv` custom instruction flow in `third_party/VexRiscv`.
+This repository includes a minimal packed-vector add path built on the vendored `VexRiscv` custom instruction flow.
 
 - Vector semantic: one 32-bit register carries four 8-bit lanes
 - Operation: lane-wise add with truncation inside each 8-bit lane
@@ -57,10 +44,9 @@ That script does three things:
 ### Manual flow
 
 ```sh
-cd third_party/VexRiscv
 sbt "runMain vexriscv.demo.GenCustomSimdAdd"
 
-cd src/test/cpp/custom/simd_add
+cd third_party/VexRiscv/src/test/cpp/custom/simd_add
 make clean all
 
 cd ../regression
@@ -68,52 +54,3 @@ make clean run IBUS=SIMPLE DBUS=SIMPLE CSR=no MMU=no DEBUG_PLUGIN=no MUL=no DIV=
 ```
 
 The `custom/simd_add` makefile now auto-detects either `riscv-none-elf-*` or `riscv64-unknown-elf-*` from common install locations. Override `TOOLCHAIN_BINDIR` or `RISCV_PATH` if your toolchain lives elsewhere.
-
-
-## If you want to create a new project from this template
-
-### Change project name
-
-You might want to change the project name, which is currently `projectname`. To do so (let's say your actual project name is `myproject`; it must be all lowercase with no separators):
-
-* Update `build.sbt` and/or `build.sc` by replacing `projectname` by the name of your project `myproject` (1 occurrence in each file). The better is to replace in both (it will always work), but in some contexts you can keep only one of these two files:
-    * If you are sure all people only use `sbt`, you can replace only in `build.sbt` and remove `build.sc`
-    * If you are sure all people only use `mill`, you can replace only in `build.sc` and remove `build.sbt`
-    * Replace in both files for open-source project.
-* Put all your scala files into `hw/spinal/myproject/` (remove the unused `hw/spinal/projectname/` folder)
-* Start all your scala files with `package myproject`
-
-
-### Change project structure
-
-You can change the project structure as you want. The only restrictions (from Scala environment) are (let's say your actual project name is `myproject`):
-
-* you must have a `myproject` folder and files in it must start with `package myproject`
-* if you have a file in a subfolder `myproject/somepackage/MyElement.scala` it must start with `package myproject.somepackage`.
-* `sbt` and `mill` must be run right in the folder containing their configurations (recommended to not move these files)
-
-Once the project structure is modified, update configurations:
-
-* In `build.sbt` and/or `build.sc` (see above) replace `/ "hw" / "spinal"` by the new path to the folder containing the `myproject` folder.
-* In the spinal configuration file (if you kept it, by default it is in `projectname/Config.scala`) change the path in `targetDirectory = "hw/gen"` to the directory where you want generated files to be written. If you don't use a config or if it doesn't contain this element, generated files will be written in the root directory.
-
-
-### Update this README
-
-Of course you can replace/modify this file to help people with your own project!
-
-
-## Mill Support (Experimental)
-
-The [Mill build tool](https://com-lihaoyi.github.io/mill) can be installed and used instead of `sbt`.
-
-```sh
-// To generate the Verilog from the example
-mill projectname.runMain projectname.MyTopLevelVerilog
-
-// To generate the VHDL from the example
-mill projectname.runMain projectname.MyTopLevelVhdl
-
-// To run the testbench
-mill projectname.runMain projectname.MyTopLevelSim
-```

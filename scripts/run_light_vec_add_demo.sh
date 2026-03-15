@@ -2,12 +2,11 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-vex_dir="$repo_root/third_party/VexRiscv"
-custom_dir="$vex_dir/src/test/cpp/custom/simd_add"
-regression_dir="$vex_dir/src/test/cpp/regression"
+custom_dir="$repo_root/third_party/VexRiscv/src/test/cpp/custom/simd_add"
+regression_dir="$repo_root/third_party/VexRiscv/src/test/cpp/regression"
 
 echo "[1/3] Generate VexRiscv RTL with the packed vector add instruction"
-(cd "$vex_dir" && sbt "runMain vexriscv.demo.GenCustomSimdAdd")
+(cd "$repo_root" && sbt "runMain vexriscv.demo.GenCustomSimdAdd")
 
 echo "[2/3] Build the custom SIMD add self-check program"
 (cd "$custom_dir" && make clean all)

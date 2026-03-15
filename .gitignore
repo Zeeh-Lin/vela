@@ -36,6 +36,7 @@ bin/
 #User
 /*.vhd
 /*.v
+/cpu*.yaml
 *.cf
 *.json
 *.vcd

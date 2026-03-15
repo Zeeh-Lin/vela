@@ -45,6 +45,23 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
   assert(laneCount > 0)
   assert(maxVectorLen > 0)
 
+  var debugVlCsr: UInt = null
+  var debugDoneSticky: Bool = null
+  var debugVectorBanks: Vec[Vec[UInt]] = null
+  var debugLastValid: Bool = null
+  var debugLastFiring: Bool = null
+  var debugLastKind: UInt = null
+  var debugLastBank: UInt = null
+  var debugLastOp: UInt = null
+  var debugLastWriteIndex: UInt = null
+  var debugLastReadIndex: UInt = null
+  var debugLastWriteAccepted: Bool = null
+  var debugLastReadAccepted: Bool = null
+  var debugLastExecAccepted: Bool = null
+  var debugLastReadData: Bits = null
+  var debugLastRs1: UInt = null
+  var debugLastRs2: UInt = null
+
   object VECTOR_KIND extends Stageable(UInt(KindWidth bits))
   object VECTOR_BANK extends Stageable(UInt(2 bits))
   object VECTOR_OP extends Stageable(UInt(OpWidth bits))
@@ -127,6 +144,38 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
       val vlDefault = math.min(maxVectorLen, 4)
       val vlCsr = Reg(UInt(32 bits)) init (vlDefault)
       val doneSticky = Reg(Bool()) init (False)
+      vlCsr.addAttribute(Verilator.public)
+      doneSticky.addAttribute(Verilator.public)
+
+      val dbgLastValid = Reg(Bool()) init (False)
+      val dbgLastFiring = Reg(Bool()) init (False)
+      val dbgLastKind = Reg(UInt(KindWidth bits)) init (0)
+      val dbgLastBank = Reg(UInt(2 bits)) init (0)
+      val dbgLastOp = Reg(UInt(OpWidth bits)) init (0)
+      val dbgLastWriteIndex = Reg(UInt(indexWidth max 1 bits)) init (0)
+      val dbgLastReadIndex = Reg(UInt(indexWidth max 1 bits)) init (0)
+      val dbgLastWriteAccepted = Reg(Bool()) init (False)
+      val dbgLastReadAccepted = Reg(Bool()) init (False)
+      val dbgLastExecAccepted = Reg(Bool()) init (False)
+      val dbgLastReadData = Reg(Bits(32 bits)) init (0)
+      val dbgLastRs1 = Reg(UInt(32 bits)) init (0)
+      val dbgLastRs2 = Reg(UInt(32 bits)) init (0)
+
+      Seq(
+        dbgLastValid,
+        dbgLastFiring,
+        dbgLastKind,
+        dbgLastBank,
+        dbgLastOp,
+        dbgLastWriteIndex,
+        dbgLastReadIndex,
+        dbgLastWriteAccepted,
+        dbgLastReadAccepted,
+        dbgLastExecAccepted,
+        dbgLastReadData,
+        dbgLastRs1,
+        dbgLastRs2
+      ).foreach(_.addAttribute(Verilator.public))
 
       def effectiveVlFrom(raw: UInt): UInt = {
         val clamped = UInt(vlWidth bits)
@@ -161,6 +210,23 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
       csrService.r(VINFO_CSR, info)
     }
 
+    debugVlCsr = state.vlCsr
+    debugDoneSticky = state.doneSticky
+    debugVectorBanks = state.vectorBanks
+    debugLastValid = state.dbgLastValid
+    debugLastFiring = state.dbgLastFiring
+    debugLastKind = state.dbgLastKind
+    debugLastBank = state.dbgLastBank
+    debugLastOp = state.dbgLastOp
+    debugLastWriteIndex = state.dbgLastWriteIndex
+    debugLastReadIndex = state.dbgLastReadIndex
+    debugLastWriteAccepted = state.dbgLastWriteAccepted
+    debugLastReadAccepted = state.dbgLastReadAccepted
+    debugLastExecAccepted = state.dbgLastExecAccepted
+    debugLastReadData = state.dbgLastReadData
+    debugLastRs1 = state.dbgLastRs1
+    debugLastRs2 = state.dbgLastRs2
+
     execute plug new Area {
       val rs1 = execute.input(RS1).asUInt
       val rs2 = execute.input(RS2).asUInt
@@ -175,6 +241,7 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
       val effectiveVl = state.effectiveVlFrom(state.vlCsr)
       val dotContrib = Vec.fill(maxVectorLen)(UInt(32 bits))
       dotContrib.foreach(_ := 0)
+      val readData = state.vectorBanks(execute.input(VECTOR_BANK))(readIndex).asBits
       for (index <- 0 until maxVectorLen) {
         when(U(index, vlWidth bits) < effectiveVl) {
           dotContrib(index) := (state.vectorBanks(0)(index) * state.vectorBanks(1)(index)).resized
@@ -182,17 +249,34 @@ class LightVectorPlugin(val laneCount: Int = 2, val maxVectorLen: Int = 8) exten
       }
       val dotResult = dotContrib.reduceLeft((left, right) => (left + right).resized)
 
+      state.dbgLastValid := execute.arbitration.isValid
+      state.dbgLastFiring := execute.arbitration.isFiring
+      state.dbgLastKind := execute.input(VECTOR_KIND)
+      state.dbgLastBank := execute.input(VECTOR_BANK)
+      state.dbgLastOp := execute.input(VECTOR_OP)
+      state.dbgLastWriteIndex := writeIndex.resized
+      state.dbgLastReadIndex := readIndex.resized
+      state.dbgLastWriteAccepted := False
+      state.dbgLastReadAccepted := False
+      state.dbgLastExecAccepted := False
+      state.dbgLastReadData := readData
+      state.dbgLastRs1 := rs1
+      state.dbgLastRs2 := rs2
+
       when(execute.arbitration.isValid && isWrite) {
         when(rs2 < effectiveVl.resized) {
           state.vectorBanks(execute.input(VECTOR_BANK))(writeIndex) := rs1
+          state.dbgLastWriteAccepted := True
         }
       }
 
       when(execute.arbitration.isValid && isRead) {
-        execute.output(REGFILE_WRITE_DATA) := state.vectorBanks(execute.input(VECTOR_BANK))(readIndex).asBits
+        execute.output(REGFILE_WRITE_DATA) := readData
+        state.dbgLastReadAccepted := True
       }
 
       when(execute.arbitration.isValid && isExec) {
+        state.dbgLastExecAccepted := True
         for (index <- 0 until maxVectorLen) {
           when(U(index, vlWidth bits) < effectiveVl) {
             val src0 = state.vectorBanks(0)(index)

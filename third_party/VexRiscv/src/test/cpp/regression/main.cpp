@@ -1846,6 +1846,29 @@ public:
                                  " PC " << hex << setw(8) <<  top->VexRiscv->lastStagePc << dec << endl;
                         #endif
                     }
+                    #if defined(TRACE_ACCESS) && defined(CUSTOM_LIGHT_VECTOR)
+                    if(name == "light_vector"){
+                        regTraces <<
+                            "  LV kind=" << (uint32_t)top->lvDbgLastKind <<
+                            " bank=" << (uint32_t)top->lvDbgLastBank <<
+                            " op=" << (uint32_t)top->lvDbgLastOp <<
+                            " valid=" << (uint32_t)top->lvDbgLastValid <<
+                            " firing=" << (uint32_t)top->lvDbgLastFiring <<
+                            " wrOk=" << (uint32_t)top->lvDbgLastWriteAccepted <<
+                            " rdOk=" << (uint32_t)top->lvDbgLastReadAccepted <<
+                            " exOk=" << (uint32_t)top->lvDbgLastExecAccepted <<
+                            " wIdx=" << (uint32_t)top->lvDbgLastWriteIndex <<
+                            " rIdx=" << (uint32_t)top->lvDbgLastReadIndex <<
+                            " rs1=0x" << hex << setw(8) << top->lvDbgLastRs1 <<
+                            " rs2=0x" << hex << setw(8) << top->lvDbgLastRs2 <<
+                            " rdData=0x" << hex << setw(8) << top->lvDbgLastReadData <<
+                            " vl=0x" << hex << setw(8) << top->lvDbgVl <<
+                            " b0[0]=0x" << hex << setw(8) << top->lvDbgBank0Lane0 <<
+                            " b1[0]=0x" << hex << setw(8) << top->lvDbgBank1Lane0 <<
+                            " b2[0]=0x" << hex << setw(8) << top->lvDbgBank2Lane0 <<
+                            dec << endl;
+                    }
+                    #endif
 					if(riscvRefEnable) if(rfWriteValid != riscvRef.rfWriteValid ||
 						(rfWriteValid && (rfWriteAddress!= riscvRef.rfWriteAddress || rfWriteData!= riscvRef.rfWriteData))){
                     	cout << "regFile write missmatch :" << endl;

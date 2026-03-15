@@ -14,3 +14,9 @@
 
 - [轻量向量处理器第一轮实现记录](./implementation-light-vector-v1.md)
 - [LightVectorPlugin 回归失败排查记录](./validation-light-vector-regression-debug.md)
+
+补充说明：
+
+- `implementation-light-vector-v1.md` 记录第一轮实现目标和结构基线
+- `validation-light-vector-regression-debug.md` 记录后续回归排查、RTL 路径修正和当前通过状态
+- 如果两篇文档在具体实现细节上出现差异，应优先以 validation 文档和当前代码为准

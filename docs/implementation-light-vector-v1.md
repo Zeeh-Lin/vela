@@ -12,6 +12,14 @@
 
 本轮最终收敛出的版本是“控制面完整、执行面最小”的实现。也就是说，接口骨架、参数化结构和软件调用路径已经落地，但执行面暂时收敛为单条指令内完成，而不是多拍 busy 状态机。
 
+需要补充说明的是，这篇文档记录的是第一轮实现落地时的设计意图。后续回归收敛过程中，部分实现细节已经进一步调整，当前仓库状态应以：
+
+- `hw/spinal/vexriscv/demo/LightVectorPlugin.scala`
+- `hw/spinal/vexriscv/demo/GenLightVectorProcessor.scala`
+- `docs/validation-light-vector-regression-debug.md`
+
+为准。
+
 ## 2. 本轮新增和修改的文件
 
 ### 2.1 新增文件
@@ -42,11 +50,11 @@
 - `bank1`：源操作数 1
 - `bank2`：目标结果 bank
 
-同时新增了 3 个 CSR：
+当前实现中对外暴露了 3 个自定义 CSR：
 
-- `0x7C0`：`VSETVL_CSR`
-- `0x7C1`：`VSTATUS_CSR`
-- `0x7C2`：`VINFO_CSR`
+- `0xB10`：`VSETVL_CSR`
+- `0xB11`：`VSTATUS_CSR`
+- `0xB12`：`VINFO_CSR`
 
 含义如下：
 
@@ -64,7 +72,10 @@
 
 ### 3.2 指令编码
 
-插件没有继续沿用 `custom0 (opcode = 0001011)`，而是切换成和仓库里 `SimdAddPlugin` 一样的 R-type / `0110011` 变体编码方式，目的是优先复用当前工程里已知稳定的 decode 路径。
+当前实现已经固定使用 `custom0 (opcode = 0001011)`，不再复用标准 `0110011` R-type 路径。
+
+这样做不是风格偏好，而是为了解决第一轮实现里暴露出的真实编码冲突问题：  
+早期 `VWRITE0` 曾与标准 `ADD` 完全同码，导致自定义写 bank 指令实际被 CPU 当成整数加法执行。
 
 当前定义的指令族：
 
@@ -73,6 +84,8 @@
   - `VWRITE1`
   - `VWRITE2`
 - 读 bank：
+  - `VREAD0`
+  - `VREAD1`
   - `VREAD2`
 - 执行类：
   - `VADD`
@@ -198,11 +211,17 @@ decode 后映射为 3 个内部 `Stageable`：
 
 1. 生成 `GenLightVectorProcessor` RTL
 2. 编译 `light_vector` 自检程序
-3. 运行 Verilator regression
+3. 运行 Verilator regression，并显式传入当前生成的 `VexRiscv.v`
 
 这里还有一个专门的兼容性调整：
 
 - 脚本当前使用 `CSR=no`
+
+以及一个后续回归收敛中确认过的关键点：
+
+- 脚本必须显式把仓库根目录刚生成的 `VexRiscv.v` 传给 regression
+- 否则 regression 默认会使用 `third_party/VexRiscv/VexRiscv.v`
+- 这会造成“代码已经更新，但回归仍在运行旧 RTL”的假象
 
 原因是 regression 主程序在 `CSR=yes` 时默认依赖一些中断/异常相关导出信号，而 `GenLightVectorProcessor` 这个轻量 CPU 配置并没有导出对应接口，直接开 `CSR=yes` 会卡在 regression 主程序的编译期，而不是插件逻辑本身。
 
@@ -210,31 +229,15 @@ decode 后映射为 3 个内部 `Stageable`：
 
 本轮不是一次性写完的，中途做过几次比较重要的收敛调整。
 
-### 7.1 指令编码从 custom0 切回 R-type 变体
+### 7.1 后续调试后保留下来的实现方向
 
-最初尝试过使用 `custom0` 风格编码，即 opcode `0001011`。  
-后面切回了与 `CustomSimdAdd` 更一致的 R-type / `0110011` 变体。
+第一轮实现过程中曾尝试过多组编码和 CSR 地址。  
+在当前仓库状态下，最终保留下来的版本是：
 
-原因：
+- 指令编码使用 `custom0 (0001011)`
+- CSR 地址使用 `0xB10 / 0xB11 / 0xB12`
 
-- `custom0` 方案在当前最小配置上的行为定位成本更高
-- 当前仓库里最明确的“已跑通 custom 指令”样例是基于 `0110011` 变体
-- 本轮重点是先把向量处理器控制面放进去，而不是在编码形式上做长期标准化
-
-### 7.2 CSR 地址从 `0xBC0+` 改到 `0x7C0-0x7C2`
-
-最初实现使用过 `0xBC0`、`0xBC1`、`0xBC2`。  
-后面改成了：
-
-- `0x7C0`
-- `0x7C1`
-- `0x7C2`
-
-原因：
-
-- `0xBC0+` 在 VexRiscv 现有插件和示例里出现频率较高
-- 这一区间更容易和已有自定义 CSR 或 machine 侧寄存器冲突
-- `0x7C0-0x7FF` 更适合放这类非标准、自定义扩展控制寄存器
+这不是抽象设计结论，而是当前仓库里已通过 smoke test 和 regression 的具体实现。
 
 ### 7.3 多拍 busy 状态机暂时回退
 
@@ -257,6 +260,27 @@ decode 后映射为 3 个内部 `Stageable`：
 - 参数化入口保留
 
 因此后续仍然可以在这个插件上继续演进到真正的多拍向量执行引擎，而不是推倒重来。
+
+## 8. 当前仓库状态补充
+
+截至当前仓库状态，这条 LightVector 路径已经补上两类验证与调试基础设施：
+
+1. 最小 CPU 级 smoke sim
+   - `hw/spinal/vexriscv/demo/LightVectorPluginSim.scala`
+   - 用于验证 `VWRITE0/VREAD0` 与 `VWRITE1/VREAD1` 的最短闭环
+2. 最小 regression 可见性
+   - `LightVectorPlugin.scala` 内部记录最近一次向量指令的 decode/execute 关键状态
+   - `GenLightVectorProcessor.scala` 将这些状态导出为顶层调试端口
+   - `third_party/VexRiscv/src/test/cpp/regression/main.cpp` 在 `TRACE_ACCESS` 下输出这些状态
+
+当前实际通过的验证路径：
+
+```bash
+sbt "runMain vexriscv.demo.LightVectorPluginSim"
+./scripts/run_light_vector_demo.sh
+```
+
+因此，如果后续继续扩展 `VSETVL/VSTATUS` 路径、多拍执行引擎或更复杂的自测，建议直接沿用这两条验证入口，而不是重新从零搭回归骨架。
 
 ## 8. 验证结果
 

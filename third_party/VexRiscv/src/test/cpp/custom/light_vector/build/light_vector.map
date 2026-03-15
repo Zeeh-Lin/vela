@@ -1,0 +1,37 @@
+
+There are no discarded input sections
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+onChipRam        0x00000000         0x00002000         w!xr
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD build/src/crt.o
+LOAD /opt/riscv/bin/../lib/gcc/riscv-none-elf/15.2.0/rv32i/ilp32/libgcc.a
+START GROUP
+LOAD /opt/riscv/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/rv32i/ilp32/libc.a
+LOAD /opt/riscv/bin/../lib/gcc/riscv-none-elf/15.2.0/../../../../riscv-none-elf/lib/rv32i/ilp32/libgloss.a
+END GROUP
+LOAD /opt/riscv/bin/../lib/gcc/riscv-none-elf/15.2.0/rv32i/ilp32/libgcc.a
+                0x00000000                        . = 0x0
+
+.crt_section    0x00000000      0x1bc
+                0x00000000                        . = ALIGN (0x4)
+ *crt.o(.text)
+ .text          0x00000000      0x1bc build/src/crt.o
+                0x00000000                _start
+OUTPUT(build/light_vector.elf elf32-littleriscv)
+
+.data           0x000001bc        0x0
+ .data          0x000001bc        0x0 build/src/crt.o
+
+.bss            0x000001bc        0x0
+ .bss           0x000001bc        0x0 build/src/crt.o
+
+.riscv.attributes
+                0x00000000       0x27
+ .riscv.attributes
+                0x00000000       0x27 build/src/crt.o

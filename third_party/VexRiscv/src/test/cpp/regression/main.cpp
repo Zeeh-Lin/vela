@@ -4399,6 +4399,10 @@ int main(int argc, char **argv, char **env) {
 			redo(REDO,WorkspaceRegression("custom_simd_add").loadHex(string(REGRESSION_PATH) + "../custom/simd_add/build/custom_simd_add.hex")->bootAt(0x00000000u)->run(50e3););
 		#endif
 
+		#ifdef CUSTOM_LIGHT_VECTOR
+			redo(REDO,WorkspaceRegression("light_vector").loadHex(string(REGRESSION_PATH) + "../custom/light_vector/build/light_vector.hex")->bootAt(0x00000000u)->run(50e3););
+		#endif
+
 		#ifdef CUSTOM_CSR
 			redo(REDO,WorkspaceRegression("custom_csr").loadHex(string(REGRESSION_PATH) + "../custom/custom_csr/build/custom_csr.hex")->bootAt(0x00000000u)->run(50e3););
 		#endif

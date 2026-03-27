@@ -1,10 +1,10 @@
-package vexriscv.demo
+package vela
 
 import spinal.core._
 import vexriscv.plugin._
 import vexriscv.{VexRiscv, VexRiscvConfig, plugin}
 
-object GenLightVectorProcessor extends App {
+object GenVela extends App {
   def cpu() = {
     val lightVectorPlugin = new LightVectorPlugin(laneCount = 2, maxVectorLen = 8)
     val cpu = new VexRiscv(
@@ -50,7 +50,7 @@ object GenLightVectorProcessor extends App {
             catchAddressMisaligned = false
           ),
           lightVectorPlugin,
-          new YamlPlugin("cpu0.yaml")
+          new YamlPlugin("hw/gen/cpu0.yaml")
         )
       )
     )
@@ -96,5 +96,5 @@ object GenLightVectorProcessor extends App {
     cpu
   }
 
-  SpinalVerilog(cpu())
+  Config.spinal.generate(cpu().setDefinitionName("Vela"))
 }

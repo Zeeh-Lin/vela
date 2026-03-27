@@ -1,6 +1,7 @@
-package projectname
+package vela.ref
 
 import spinal.core._
+import vela.Config
 
 // Hardware definition
 case class MyTopLevel() extends Component {

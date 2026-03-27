@@ -1,4 +1,4 @@
-package vexriscv.demo
+package vela
 
 import spinal.core._
 import vexriscv.plugin.{CsrInterface, Plugin}

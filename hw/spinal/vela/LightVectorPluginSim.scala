@@ -1,4 +1,4 @@
-package vexriscv.demo
+package vela
 
 import spinal.core._
 import spinal.core.sim._

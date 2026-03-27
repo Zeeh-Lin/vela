@@ -1,7 +1,8 @@
-package projectname
+package vela.ref
 
 import spinal.core._
 import spinal.core.sim._
+import vela.Config
 
 object MyTopLevelSim extends App {
   Config.sim.compile(MyTopLevel()).doSim { dut =>

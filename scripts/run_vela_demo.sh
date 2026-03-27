@@ -6,7 +6,7 @@ custom_dir="$repo_root/third_party/VexRiscv/src/test/cpp/custom/light_vector"
 regression_dir="$repo_root/third_party/VexRiscv/src/test/cpp/regression"
 
 echo "[1/3] Generate VexRiscv RTL with the lightweight vector plugin"
-(cd "$repo_root" && sbt "runMain vexriscv.demo.GenLightVectorProcessor")
+(cd "$repo_root" && sbt "runMain vela.lightvector.GenLightVectorProcessor")
 
 echo "[2/3] Build the lightweight vector self-check program"
 (cd "$custom_dir" && make clean all)

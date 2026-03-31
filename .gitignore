@@ -2,10 +2,12 @@
 *.log
 *.bak
 node_modules/
-.agent/
-./AGENTS.md
+.agents/
+AGENTS.md
+.vscode/
 
 # sbt specific
+.bsp/
 .cache/
 .history/
 .lib/

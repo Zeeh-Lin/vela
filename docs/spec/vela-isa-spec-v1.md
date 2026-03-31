@@ -17,9 +17,8 @@
 - 周期数、吞吐和并行度承诺
 - 精确异常与回滚机制
 - 标准化能力 CSR 或调试接口
-- 具体二进制编码分配
 
-其中，v1 冻结的是助记符、操作数形式和软件可见语义。具体 opcode/funct 编码布局可在后续编码补充文档中定义，但不得改变本文档规定的程序员模型和指令语义。
+其中，v1 冻结的是助记符、操作数形式、软件可见语义以及第 6 章定义的核心指令编码。本文档仍不规定任何特定微架构实现方式，但后续实现不得改变本文档规定的程序员模型、指令语义与已分配编码。
 
 ## 2. Goals and Compatibility
 
@@ -365,7 +364,219 @@ vmacc.vx: vd[i] = low32(vd[i] + low32(x[rs1][31:0] * vs2[i]))
 vd[i] is unchanged
 ```
 
-## 6. Reserved and Unsupported Space
+## 6. Instruction Encoding
+
+### 6.1 Encoding Goals and Assumptions
+
+Vela v1 的编码设计遵循以下原则：
+
+- 编码的首要目标是清晰、直观、可解释
+- 在不牺牲清晰度的前提下，尽量借鉴 RVV 的家族划分和字段习惯
+- 不追求 RVV binary compatibility
+- 数据面使用 `3` 个 custom major opcode，另预留 `1` 个 custom major opcode 给未来协处理器控制
+- v1 只为当前已定义的核心指令族分配编码；保留槽位必须保持 future-reserved
+
+### 6.2 Major Opcode Allocation
+
+Vela v1 在标准 RISC-V `custom-0..3` 空间中的 major opcode 分配如下：
+
+- `OPC_VL = custom-0 = 0b0001011`：`V-LOAD`
+- `OPC_VS = custom-1 = 0b0101011`：`V-STORE`
+- `OPC_VA = custom-2 = 0b1011011`：`V-ARITH/CFG`
+- `OPC_VC = custom-3 = 0b1111011`：预留给未来协处理器控制类指令
+
+`OPC_VC` 在 v1 中不定义任何指令。任何落入 `OPC_VC` 的 Vela 编码在 v1 中都属于非法编码。
+
+### 6.3 `V-ARITH/CFG` Family
+
+`V-ARITH/CFG` 使用 `OPC_VA`，并通过 `funct3` 做顶层分流：
+
+- `funct3 = 000`：`VV-ALU`
+- `funct3 = 001`：`VX-ALU`
+- `funct3 = 010`：`MOVE`
+- `funct3 = 011`：`CONFIG`
+- `funct3 = 100..111`：保留
+
+#### 6.3.1 `R-like` Format for `VV-ALU` / `VX-ALU` / `MOVE`
+
+`VV-ALU`、`VX-ALU` 与 `MOVE` 共用如下 `R-like` 主格式：
+
+```text
+[31:26] funct6
+[25]    vm
+[24:20] src2_or_aux
+[19:15] src1_or_aux
+[14:12] funct3
+[11:7]  dest
+[6:0]   OPC_VA
+```
+
+各子类字段解释如下：
+
+- `VV-ALU`
+  - `dest = vd`
+  - `src2_or_aux = vs2`
+  - `src1_or_aux = vs1`
+- `VX-ALU`
+  - `dest = vd`
+  - `src2_or_aux = vs2`
+  - `src1_or_aux = rs1`
+- `MOVE`
+  - `vmv.v.x` / `vmv.s.x`：`dest = vd`，`src1_or_aux = rs1`，`src2_or_aux = 0`
+  - `vmv.x.s`：`dest = rd`，`src2_or_aux = vs2`，`src1_or_aux = 0`
+
+对上述三类格式，v1 统一规定：
+
+- `vm` 必须为 `1`
+- `vm = 0` 保留给未来 mask / merge-lite 语义
+- 未使用字段必须写 `0`
+
+#### 6.3.2 `funct6` Allocation for `VV-ALU` / `VX-ALU`
+
+`VV-ALU` 与 `VX-ALU` 共享同一套 `funct6` 语义：
+
+| `funct6` | Mnemonic |
+| --- | --- |
+| `000000` | `vadd` |
+| `000001` | `vsub` |
+| `000010` | `vmul` |
+| `000011` | `vmacc` |
+| `000100` | `vmin` |
+| `000101` | `vmax` |
+| `000110..001111` | reserved |
+
+由 `funct3` 区分具体操作数形式：
+
+- `funct3 = 000`：`.vv`
+- `funct3 = 001`：`.vx`
+
+因此，v1 的算术编码如下：
+
+| Instruction | `funct3` | `funct6` | `vm` |
+| --- | --- | --- | --- |
+| `vadd.vv` | `000` | `000000` | `1` |
+| `vsub.vv` | `000` | `000001` | `1` |
+| `vmul.vv` | `000` | `000010` | `1` |
+| `vmacc.vv` | `000` | `000011` | `1` |
+| `vmin.vv` | `000` | `000100` | `1` |
+| `vmax.vv` | `000` | `000101` | `1` |
+| `vadd.vx` | `001` | `000000` | `1` |
+| `vsub.vx` | `001` | `000001` | `1` |
+| `vmul.vx` | `001` | `000010` | `1` |
+| `vmacc.vx` | `001` | `000011` | `1` |
+| `vmin.vx` | `001` | `000100` | `1` |
+| `vmax.vx` | `001` | `000101` | `1` |
+
+#### 6.3.3 `funct6` Allocation for `MOVE`
+
+对 `MOVE` 子类，`funct3 = 010`，`vm = 1`，`funct6` 分配如下：
+
+| `funct6` | Instruction |
+| --- | --- |
+| `010000` | `vmv.v.x` |
+| `010001` | `vmv.s.x` |
+| `010010` | `vmv.x.s` |
+| `010011..010111` | reserved |
+
+#### 6.3.4 `CFG` Format for `CONFIG`
+
+`CONFIG` 子类当前只定义 `vsetvl`，并采用独立 `CFG` 格式：
+
+```text
+[31:26] cfgfunct6
+[25]    imm_mode
+[24:20] imm5_or_zero
+[19:15] rs1_or_zero
+[14:12] funct3 = 011
+[11:7]  rd
+[6:0]   OPC_VA
+```
+
+v1 中：
+
+- `cfgfunct6 = 000000` 表示 `vsetvl`
+- `imm_mode = 0` 表示 `vsetvl rd, rs1`
+- `imm_mode = 1` 表示 `vsetvl rd, uimm5`
+
+对 `vsetvl` 的两种编码形式，字段约束如下：
+
+- `imm_mode = 0` 时，`rs1_or_zero = rs1`，`imm5_or_zero = 0`
+- `imm_mode = 1` 时，`rs1_or_zero = 0`，`imm5_or_zero = uimm5`
+
+`uimm5` 是立即数便捷形式，不保证覆盖所有实现可能支持的请求长度。软件若需要请求超过 `31` 的长度，必须使用寄存器形式。
+
+### 6.4 `V-LOAD` Family
+
+`V-LOAD` 使用 `OPC_VL`，并采用如下 memory-like 格式：
+
+```text
+[31:26] memfunct6
+[25]    vm
+[24:20] aux
+[19:15] rs1
+[14:12] width
+[11:7]  vd
+[6:0]   OPC_VL
+```
+
+v1 只定义 unit-stride contiguous 的 `vld.v`：
+
+- `memfunct6 = 000000`
+- `vm = 1`
+- `aux = 0`
+- `width = 010`，表示 `e32`
+
+因此：
+
+- `vld.v vd, (rs1)` 使用上述唯一已定义的 `V-LOAD` 编码
+
+### 6.5 `V-STORE` Family
+
+`V-STORE` 使用 `OPC_VS`，并采用如下 memory-like 格式：
+
+```text
+[31:26] memfunct6
+[25]    vm
+[24:20] aux
+[19:15] rs1
+[14:12] width
+[11:7]  vs3
+[6:0]   OPC_VS
+```
+
+v1 只定义 unit-stride contiguous 的 `vst.v`：
+
+- `memfunct6 = 000000`
+- `vm = 1`
+- `aux = 0`
+- `width = 010`，表示 `e32`
+
+因此：
+
+- `vst.v vs3, (rs1)` 使用上述唯一已定义的 `V-STORE` 编码
+
+### 6.6 Encoding Legality Rules
+
+Vela v1 明确区分：
+
+- 编码不属于已定义指令：`illegal instruction`
+- 访存地址不满足软件前置条件：行为 `UNDEFINED`
+
+以下情况都属于 `illegal instruction`：
+
+- 未定义的 `major opcode`
+- 已定义 `major opcode` 下未定义的 `funct3` / `funct6` / `cfgfunct6` / `memfunct6`
+- `V-ARITH/CFG`、`V-LOAD`、`V-STORE` 中 `vm = 0`
+- `MOVE` 中未使用字段非零
+- `CONFIG` 中 `imm_mode = 0` 但 `imm5_or_zero != 0`
+- `CONFIG` 中 `imm_mode = 1` 但 `rs1_or_zero != 0`
+- `V-LOAD` / `V-STORE` 中 `width != 010`
+- `V-LOAD` / `V-STORE` 中 `aux != 0`
+- 落入 `OPC_VC` 的任何编码
+
+本文档中所有保留编码空间都属于 future-reserved，不是 `NOP`，也不是 implementation-defined 扩展槽位。
+
+## 7. Reserved and Unsupported Space
 
 Vela v1 保留但不定义以下能力：
 
@@ -383,12 +594,13 @@ Vela v1 保留但不定义以下能力：
 
 这些能力若在未来版本引入，不得破坏本文档已经冻结的现有指令语义。
 
-## 7. Document Relationship
+## 8. Document Relationship
 
 本文档回答的是：
 
 - 软件能看到什么状态
 - 每条核心指令的语义是什么
+- v1 核心指令的 binary encoding 是什么
 - 边界条件如何定义
 
 后续的 `vela-uarch-spec-v1` 应回答的是：
@@ -403,7 +615,7 @@ ISA 文档与微架构文档必须保持层次分离，不允许用当前实现�
 
 - 已决定：本文档是 Vela v1 的正式 ISA 规范，而不是规划随笔或当前 RTL 对照稿。
 - 已决定：主要读者是硬件实现者与汇编/编译器实现者。
-- 已决定：v1 冻结程序员模型、助记符/操作数形式和软件可见语义，不冻结微架构实现方式。
+- 已决定：v1 冻结程序员模型、助记符/操作数形式、软件可见语义和核心指令编码，不冻结微架构实现方式。
 - 已决定：Vela v1 的核心抽象是小型通用向量寄存器文件，而不是固定 bank 引擎。
 - 已决定：核心指令面收敛为 `vsetvl`、`vld.v`、`vst.v`、`vmv.v.x`、`vmv.s.x`、`vmv.x.s`、`vadd`、`vsub`、`vmul`、`vmacc`、`vmin`、`vmax`。
 - 已决定：标量-向量算术采用 RVV 风格 `.vx` 命名，而不是 `.vs`。
@@ -418,3 +630,14 @@ ISA 文档与微架构文档必须保持层次分离，不允许用当前实现�
 - 已决定：未对齐访问、地址越界、保护失败和不可访问地址都属于程序非法前置条件，行为 `UNDEFINED`。
 - 已决定：Vela v1 不把 `busy` 纳入核心程序员模型。
 - 已决定：`vgetlane` / `vsetlane` 不纳入 v1 核心 ISA。
+- 已决定：编码设计优先级是“清晰直观”高于“bit-level 复刻 RVV”。
+- 已决定：数据面使用 `3` 个 custom major opcode，另预留 `1` 个 custom major opcode 给未来协处理器控制。
+- 已决定：`custom-0`、`custom-1`、`custom-2`、`custom-3` 分别承载 `V-LOAD`、`V-STORE`、`V-ARITH/CFG` 和未来 `V-control` 预留空间。
+- 已决定：`V-ARITH/CFG` 的顶层 `funct3` 子类为 `VV-ALU`、`VX-ALU`、`MOVE`、`CONFIG`。
+- 已决定：算术主干采用 operand-form-first 组织，先区分 `.vv` / `.vx`，再区分具体操作。
+- 已决定：`vm` 位在算术与访存家族中保留，v1 统一要求 `vm = 1`，`vm = 0` 保留给未来 mask / merge-lite 语义。
+- 已决定：`MOVE` 不复用 RVV 的技巧化 unary/merge 编码，而是使用独立 `funct3 = 010` 子类。
+- 已决定：`CONFIG` 当前只定义 `vsetvl`，并采用 `cfgfunct6 + imm_mode` 的清晰格式。
+- 已决定：`vsetvl` 的立即数形式使用 `uimm5`，寄存器形式负责完整表达更大请求长度。
+- 已决定：`V-LOAD` / `V-STORE` 采用独立 major opcode 和统一 memory-like 格式，v1 仅定义 `e32 + unit-stride contiguous`。
+- 已决定：所有未定义编码组合都属于 `illegal instruction`，不是实现自定义宽松行为。

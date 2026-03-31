@@ -69,6 +69,7 @@ Vela v1 采用严格分层的混合型 host interface 原则：
 - v1 的长期演进方向是多实例可复制，但本文档只定义单实例。
 - v1 内部采用解耦命令型思路，但同一时刻只允许 `1` 条 in-flight 命令。
 - v1 的推荐 baseline 为 `2 lanes + lane-local VRF + per-lane 2-bank + shared LSU`。
+- 这里的 `2 lanes` 指整个单实例 Vela / 整个 VRF 共享一组 `2-lane Lane Cluster`，而不是每个架构向量寄存器各自拥有 `2 lanes`。
 - 元素到 lane 采用交错映射，bank 组织固定公式，用于直接指导 RTL。
 - bank 冲突由 sequencer 串行化解决，不引入复杂动态冲突吸收逻辑。
 - 命令完成采用写回完成型，`vmacc` 在 uArch 上视为特殊多拍算子。
@@ -127,6 +128,8 @@ Vela v1 单实例由以下模块组成：
 ### 6.4 Lane Cluster
 
 `Lane Cluster` 由两个对称 lane 组成：
+
+这两个 lane 是单实例 Vela 内部唯一的一组共享 lane 执行/存储切片，服务整个 VRF 与当前唯一一条 in-flight 命令；本文档不采用“每个 `v0..v7` 各自拥有一组私有 lane”的组织方式。
 
 - `lane0`
 - `lane1`
@@ -214,7 +217,9 @@ Vela v1 的命令生命周期固定为五个阶段：
 
 Vela ISA 的架构寄存器为 `v0` 到 `v7`。
 
-在 uArch 上，这些架构寄存器被映射到两个 lane 的本地 VRF slice 中。
+在 uArch 上，这些架构寄存器共同映射到单个全局 `2-lane Lane Cluster` 的本地 VRF slice 中。
+
+也就是说，本文档的 baseline 是“整个 VRF 由 `2` 个 lane 共同承载”，而不是“每个架构向量寄存器各自拥有 `2` 个 lane”。
 
 ### 9.2 Lane Mapping
 

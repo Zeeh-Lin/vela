@@ -2,21 +2,40 @@
 
 `docs/` 用于沉淀本仓库的设计说明、实现记录、验证结论和后续路线，不放临时草稿。
 
-当前约定：
+## 目录约定
 
-- 设计与架构文档放在 `docs/architecture-*.md`
-- 实现记录和阶段总结放在 `docs/implementation-*.md`
-- 验证、回归和问题跟踪放在 `docs/validation-*.md`
+- [`spec/`](./spec) 放正式规范文档
+- [`impl/`](./impl) 放实现记录、阶段总结和落地过程说明
+- [`validation/`](./validation) 放验证结果、回归记录和问题排查
+- `docs/` 根目录只保留少量全局入口或共享素材，例如本 README 和跨主题图稿
+
+## 命名约定
+
+- ISA 层正式规范使用 `vela-isa-spec-*.md`
+- 微架构正式规范使用 `vela-uarch-spec-*.md`
+- 实现记录优先使用 `impl/` 目录内的主题化文件名，不再依赖固定前缀
+- 验证与回归记录优先使用 `validation/` 目录内的主题化文件名，不再依赖固定前缀
+
+## 维护原则
+
+- `docs/README.md` 只描述顶层目录结构和通用约定
+- 在已有目录中新增、修改或重命名单个文档时，不需要同步更新本 README
+- 只有在新增一级目录、调整目录职责或修改全局命名规则时，才需要更新本 README
 - 每篇文档优先补充已有主题文档，避免重复新建相近文件
 - 文档里尽量给出对应代码路径、命令和当前结论，少写脱离仓库状态的泛化描述
 
-当前文档：
+## 使用方式
 
-- [轻量向量处理器第一轮实现记录](./implementation-light-vector-v1.md)
-- [LightVectorPlugin 回归失败排查记录](./validation-light-vector-regression-debug.md)
+- 先读本 README，确认文档应该归入哪一类目录
+- 再进入目标目录，只打开和当前任务直接相关的文档
+- 避免一次性遍历整个 `docs/` 树，保持渐进式披露
 
-补充说明：
+## 何时新增目录
 
-- `implementation-light-vector-v1.md` 记录第一轮实现目标和结构基线
-- `validation-light-vector-regression-debug.md` 记录后续回归排查、RTL 路径修正和当前通过状态
-- 如果两篇文档在具体实现细节上出现差异，应优先以 validation 文档和当前代码为准
+仅当某类文档同时满足以下条件时，才考虑新增一级目录：
+
+- 现有 `spec/`、`impl/`、`validation/` 都不适合承载
+- 预计会长期存在，不是一次性材料
+- 预计会形成多篇相关文档，而不是单个文件
+
+在此之前，优先复用现有三个目录，并保持 `docs/` 顶层轻量。

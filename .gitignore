@@ -2,6 +2,8 @@
 *.log
 *.bak
 node_modules/
+.agent/
+./AGENTS.md
 
 # sbt specific
 .cache/

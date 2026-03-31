@@ -70,7 +70,7 @@ Vela v1 采用严格分层的混合型 host interface 原则：
 - v1 内部采用解耦命令型思路，但同一时刻只允许 `1` 条 in-flight 命令。
 - v1 的推荐 baseline 为 `2 lanes + lane-local VRF + per-lane 2-bank + shared LSU`。
 - 这里的 `2 lanes` 指整个单实例 Vela / 整个 VRF 共享一组 `2-lane Lane Cluster`，而不是每个架构向量寄存器各自拥有 `2 lanes`。
-- 元素到 lane 采用交错映射，bank 组织固定公式，用于直接指导 RTL。
+- 软件侧使用架构坐标 `(vRegIdx, elemIdx)`，物理侧使用 `(laneIdx, bankIdx, slotIdx)`；二者通过固定映射转换。
 - bank 冲突由 sequencer 串行化解决，不引入复杂动态冲突吸收逻辑。
 - 命令完成采用写回完成型，`vmacc` 在 uArch 上视为特殊多拍算子。
 
@@ -129,7 +129,7 @@ Vela v1 单实例由以下模块组成：
 
 `Lane Cluster` 由两个对称 lane 组成：
 
-这两个 lane 是单实例 Vela 内部唯一的一组共享 lane 执行/存储切片，服务整个 VRF 与当前唯一一条 in-flight 命令；本文档不采用“每个 `v0..v7` 各自拥有一组私有 lane”的组织方式。
+这两个 lane 是单实例 Vela 内部唯一的一组共享 lane 执行/存储切片，服务整个 VRF 与当前唯一一条 in-flight 命令；本文档不采用“每个 `v0..v7` 各自拥有一组私有 lane”的组织方式。在物理坐标系中，它们共同构成实例内全局 `laneIdx` 命名空间。
 
 - `lane0`
 - `lane1`
@@ -213,7 +213,33 @@ Vela v1 的命令生命周期固定为五个阶段：
 
 ## 9. Lane, VRF, and Bank Organization
 
-### 9.1 Architectural Register View
+### 9.1 Two Coordinate Systems
+
+Vela v1 在描述向量存储与数据搬运时，明确区分两套坐标系：
+
+- 架构坐标系 `(vRegIdx, elemIdx)`
+- 物理坐标系 `(laneIdx, bankIdx, slotIdx)`
+
+其中：
+
+- `vRegIdx` 表示架构向量寄存器索引，对应 `v0` 到 `v7`
+- `elemIdx` 表示给定架构向量寄存器内的元素索引，范围为 `0 .. maxVectorLen - 1`
+- `laneIdx` 表示单实例 Vela 共享 `Lane Cluster` 中的 lane 索引，是实例内全局概念
+- `bankIdx` 表示所选 lane 的 `VRF Slice` 内的 bank 索引，是 lane 内局部概念
+- `slotIdx` 表示所选 bank 内的物理槽位索引，是 bank 内局部概念
+
+这两套坐标系的职责不同：
+
+- `(vRegIdx, elemIdx)` 用于 ISA、软件和 host scalar core 理解“哪个架构寄存器的哪个元素”
+- `(laneIdx, bankIdx, slotIdx)` 用于 lane/bank 调度和 VRF 物理存储定位
+
+本文档的核心坐标只保留 `vRegIdx`、`elemIdx`、`laneIdx`、`bankIdx`、`slotIdx` 这五个变量。为表达坐标变换，允许引入少量辅助量，但这些辅助量只用于布局与推导，不构成新的对外坐标概念。
+
+实现可以采用任何等价的内部索引或地址计算方式，只要最终得到的架构坐标到物理坐标变换结果符合本节定义。
+
+本文档中，只有整个三元组 `(laneIdx, bankIdx, slotIdx)` 才构成单实例内唯一的物理定位；`bankIdx` 和 `slotIdx` 本身都不是跨整个实例的全局编号。
+
+### 9.2 Shared VRF Organization
 
 Vela ISA 的架构寄存器为 `v0` 到 `v7`。
 
@@ -221,68 +247,77 @@ Vela ISA 的架构寄存器为 `v0` 到 `v7`。
 
 也就是说，本文档的 baseline 是“整个 VRF 由 `2` 个 lane 共同承载”，而不是“每个架构向量寄存器各自拥有 `2` 个 lane”。
 
-### 9.2 Lane Mapping
-
-元素到 lane 采用固定交错映射：
+在 v1 baseline 中：
 
 ```text
-lane_id = elem_idx % laneCount
-lane_elem_idx = elem_idx / laneCount
+laneCount = 2
+bankCountPerLane = 2
 ```
+
+每个 lane 持有本地 `VRF Slice`，用于保存其负责的元素子集。
+
+每个 lane-local VRF 固定分为 `2` 个 bank。在物理坐标上，可以把每个 lane 看作一个由 `(bankIdx, slotIdx)` 继续寻址的局部存储空间。
+
+因此，本文档对软件可见状态的引用始终先以架构坐标 `(vRegIdx, elemIdx)` 表达，再由固定坐标变换转换成物理坐标。
+
+### 9.3 Coordinate Transform
+
+对任一架构坐标 `(vRegIdx, elemIdx)`，到物理坐标 `(laneIdx, bankIdx, slotIdx)` 的变换规则集中定义如下：
+
+```text
+laneDepthPerVReg = ceil(maxVectorLen / laneCount)
+lanePosIdx       = vRegIdx * laneDepthPerVReg + (elemIdx / laneCount)
+
+laneIdx = elemIdx % laneCount
+bankIdx = lanePosIdx % bankCountPerLane
+slotIdx = lanePosIdx / bankCountPerLane
+```
+
+- `laneDepthPerVReg` 是布局常量，表示单个 `vRegIdx` 在单个 lane 中预留的深度
+- `lanePosIdx` 是所选 lane 内的线性位置，只作为实现时的辅助量，不是新的坐标
+- 上述 `/` 和 `%` 都是对非负整数的整除与取模
+
+这组公式的语义是：
+
+- `laneIdx` 由 `elemIdx` 的交错规则决定
+- `lanePosIdx` 先按 `vRegIdx` 选中该寄存器在 lane 内的保留区间，再按 `elemIdx / laneCount` 选中该区间内的位置
+- `bankIdx` 和 `slotIdx` 由 `lanePosIdx` 经过按 bank 轮转的 striping 直接得到
 
 在 v1 baseline 中：
 
 ```text
 laneCount = 2
-```
-
-因此：
-
-- `lane0` 保存全局偶数元素
-- `lane1` 保存全局奇数元素
-
-### 9.3 Per-Lane VRF
-
-每个 lane 持有本地 `VRF Slice`，用于保存其负责的元素子集。
-
-每个 lane-local VRF 固定分为 `2` 个 bank：
-
-```text
 bankCountPerLane = 2
+
+laneIdx    = elemIdx[0]
+lanePosIdx = vRegIdx * laneDepthPerVReg + (elemIdx >> 1)
+bankIdx    = lanePosIdx[0]
+slotIdx    = lanePosIdx >> 1
 ```
 
-### 9.4 Bank Mapping
+因此，baseline 的坐标变换可以直接落成低成本组合逻辑：`laneIdx` 和 `bankIdx` 由低位比特给出，`slotIdx` 由右移得到；`laneDepthPerVReg` 作为 elaboration-time 常量参与地址计算。
 
-每个 lane 内部元素到 bank 的映射固定为：
+因此，固定的 lane 选择规则、lane 内排列规则和 bank 轮转规则共同唯一决定 `(laneIdx, bankIdx, slotIdx)`。
 
-```text
-bank_id = lane_elem_idx % bankCountPerLane
-bank_addr = lane_elem_idx / bankCountPerLane
-```
+这里的 `(laneIdx, bankIdx, slotIdx)` 是物理资源坐标，而不是“某个 `vRegIdx` 下面再分 lane/bank/slot”的层级关系。
 
-因此，对任一架构元素，其物理定位由以下四级信息唯一确定：
+### 9.4 Meaning of Bank and Slot
 
-- 架构寄存器号
-- `lane_id`
-- `bank_id`
-- `bank_addr`
-
-### 9.5 Meaning of Bank
-
-本文档中的 `bank` 指 lane-local VRF 内部的物理存储分块。
+本文档中的 `bank` 指 lane-local VRF 内部的物理存储分块；`slot` 指某个 bank 内按 element-width 组织的物理槽位。
 
 它不是：
 
 - 软件可见寄存器
 - 当前原型中“两个源一个目的”的逻辑 bank 概念
 
-bank 的作用是：
+bank 和 slot 的作用是：
 
 - 将 lane-local VRF 切分成简单存储体
 - 为最小可用读写带宽提供组织基础
 - 让 `2 lanes` 的执行与 `shared LSU` 的数据分发更自然
+- 为架构坐标到物理坐标的固定映射提供最终落点
 
-### 9.6 Port Philosophy
+### 9.5 Port Philosophy
 
 每个 bank 的端口模型在 v1 中尽量简单。
 
@@ -309,7 +344,7 @@ bank 的作用是：
 - 确保 lane 读、算、写的顺序正确
 - 在 bank 访问冲突时延后相应微步骤
 - 保证 `vmacc` 所需额外源读能够正确完成
-- 保证 `vld.v` / `vst.v` 与 VRF 访问顺序一致
+- 保证 `vld.v` / `vst.v` 的架构坐标到物理坐标转换与 VRF 访问顺序一致
 - 最终给出写回完成型 `complete`
 
 ## 11. Execution Templates
@@ -364,15 +399,16 @@ tail elements 必须保持不变，因此不允许对超出 `vl` 的元素槽位
 
 对每个返回元素：
 
-- 先得到 `elem_idx`
-- 再由固定映射公式得到 `lane_id`、`bank_id` 和 `bank_addr`
-- 最后将返回数据写入目标 `vd` 的 lane-local VRF
+- 先得到目标架构坐标 `(vRegIdx = vd, elemIdx)`
+- 再由 `9.3` 定义的固定坐标变换得到物理坐标 `(laneIdx, bankIdx, slotIdx)`
+- 最后将返回数据写入目标 `vd` 对应的物理 VRF 位置
 
 ### 11.5 `vst.v`
 
 对每个 active element：
 
-- 先从对应 lane-local VRF 读取源元素
+- 先由源架构坐标 `(vRegIdx = vs2, elemIdx)` 转换到物理坐标 `(laneIdx, bankIdx, slotIdx)`
+- 再从对应物理 VRF 位置读取源元素
 - 再由 `Shared LSU` 按 unit-stride 发出顺序写请求
 
 命令必须等最后一个 active element 的写入完成后才能 `complete`
@@ -382,14 +418,14 @@ tail elements 必须保持不变，因此不允许对超出 `vl` 的元素槽位
 `Shared LSU` 的地址推进方式固定为：
 
 ```text
-addr(elem_idx) = base + 4 * elem_idx
+addr(elemIdx) = base + 4 * elemIdx
 ```
 
 在 v1 中：
 
 - `Shared LSU` 只服务当前唯一一条 in-flight 命令
-- 地址推进按 `elem_idx` 顺序进行
-- 返回或发送的数据按固定 lane/bank 映射在 LSU 与 VRF 之间搬运
+- 地址推进按 `elemIdx` 顺序进行
+- 返回或发送的数据按固定的“架构坐标到物理坐标”映射在 LSU 与 VRF 之间搬运
 
 `Shared LSU` 由 `Sequencer` 串行驱动，不要求独立乱序工作能力。
 
@@ -441,14 +477,19 @@ addr(elem_idx) = base + 4 * elem_idx
 - 已决定：主目标是轻量前提下的平衡型。
 - 已决定：采用最小可靠性目标，不追求复杂错误恢复。
 - 已决定：只写 v1 必需内容，不做强未来预留。
+- 已决定：软件/host 侧使用架构坐标 `(vRegIdx, elemIdx)`。
+- 已决定：Vela 内部物理资源使用物理坐标 `(laneIdx, bankIdx, slotIdx)`。
+- 已决定：`laneIdx` 是实例内全局 lane 索引；`bankIdx` 是 lane 内局部 bank 索引；`slotIdx` 是 bank 内局部物理槽位索引。
+- 已决定：核心坐标只保留 `vRegIdx`、`elemIdx`、`laneIdx`、`bankIdx`、`slotIdx` 这五个变量；允许引入少量辅助量表达坐标变换。
 - 已决定：元素到 lane 采用交错映射。
 - 已决定：每 lane 固定 `2 banks`。
 - 已决定：bank 冲突由 sequencer 串行化处理，不引入复杂动态冲突吸收逻辑。
-- 已决定：bank 与 lane 的寻址关系固定为：
-  - `lane_id = elem_idx % laneCount`
-  - `lane_elem_idx = elem_idx / laneCount`
-  - `bank_id = lane_elem_idx % bankCountPerLane`
-  - `bank_addr = lane_elem_idx / bankCountPerLane`
+- 已决定：架构坐标到物理坐标的映射关系固定为：
+  - `laneDepthPerVReg = ceil(maxVectorLen / laneCount)`
+  - `lanePosIdx = vRegIdx * laneDepthPerVReg + (elemIdx / laneCount)`
+  - `laneIdx = elemIdx % laneCount`
+  - `bankIdx = lanePosIdx % bankCountPerLane`
+  - `slotIdx = lanePosIdx / bankCountPerLane`
 - 已决定：命令生命周期保留五阶段：
   - `idle`
   - `accept`

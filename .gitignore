@@ -6,6 +6,8 @@ node_modules/
 AGENTS.md
 .vscode/
 
+third_party/VexRiscv
+
 # sbt specific
 .bsp/
 .cache/

@@ -50,6 +50,7 @@ bin/
 !tester/src/test/resources/*.vhd
 
 
+hw/gen/
 simWorkspace/
 tmp/
 null

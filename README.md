@@ -1,148 +1,42 @@
-# Acc Workbench
+# Vela
 
-`Acc Workbench` 是一个基于 `SpinalHDL + VexRiscv` 生态持续演进的硬件实验工作台。项目当前聚焦于构建轻量化向量加速器，并以 `RISC-V Core` 作为调度与控制中枢，逐步把多个向量加速单元组织成可扩展的张量加速平台。
+Vela is a lightweight, scalar-controlled vector coprocessor for [VexRiscv](https://github.com/SpinalHDL/VexRiscv), built in [SpinalHDL](https://github.com/spinalhdl/spinalhdl) as a foundation for composable tensor acceleration.
 
-## 项目愿景
+## Current Status
 
-这个项目的目标不是单独实现一个“大而全”的专用加速器，而是沿着可组合、可验证、可迭代的路径逐步推进：
+Vela is still experimental. It is a working hardware lab, not a finished product platform.
 
-- 先在 `SpinalHDL` 中实现轻量化向量算子和向量功能单元
-- 再把这些能力接入 `VexRiscv` 插件生态，由 `RISC-V Core` 负责指令调度、数据搬运和控制流组织
-- 最终把多个向量加速器按任务和数据流组合起来，形成面向张量计算的加速架构
+- `Vela v1` already has a documented ISA baseline in [vela-isa-spec-v1](./docs/spec/vela-isa-spec-v1.md)
+- `Vela v1` also has a documented microarchitecture baseline in [vela-uarch-spec-v1](./docs/spec/vela-uarch-spec-v1.md)
+- The current RTL generation entry point is `sbt "runMain vela.GenVela"`
+- Vela is built around a lightweight vector ISA inspired by RVV, but full RVV compatibility is not the goal
 
-这个方向强调三件事：
+## Quick Start
 
-- 复用 `SpinalHDL` 的高效硬件构建能力，而不是从零搭建整套 RTL 基础设施
-- 复用 `VexRiscv` 的插件化 CPU 生态，在通用 RISC-V 核心之上逐步扩展专用计算能力
-- 让“向量加速器 -> 多向量协同 -> 张量加速器”成为一条连续可演进的技术路线
+This repo is based on [Spinal Template Sbt](https://github.com/SpinalHDL/SpinalTemplateSbt)
 
-## 架构演进方向
-
-当前可以把项目理解为一条分阶段推进的路线：
-
-### 第一阶段：轻量化向量加速器
-
-这一阶段关注最小可行能力，例如：
-
-- 定长 lane 并行的向量加法、乘法、累加等基础算子
-- 基于自定义指令、插件接口或协处理单元形式接入 CPU
-- 用较小的硬件成本验证数据通路、位宽组织、时序边界和软件调用方式
-
-### 第二阶段：由 RISC-V Core 统一调度多个向量单元
-
-这一阶段的重点不是继续堆单个算子，而是建立调度关系：
-
-- 让 `VexRiscv` 作为统一控制核心
-- 通过插件、自定义指令或功能接口把多个向量加速器接到同一套执行框架中
-- 由 CPU 负责任务编排、寄存器/内存交互、调用顺序和异常处理
-
-### 第三阶段：组合成张量加速器
-
-当多个向量单元已经可以被统一调度后，后续目标是：
-
-- 把向量级算子进一步组织成更高层的张量计算流水
-- 支持更复杂的数据复用、算子拼接和分阶段执行
-- 从“单条向量指令加速”演进到“面向张量工作负载的协同加速”
-
-## 当前仓库状态
-
-当前仓库仍然是一个实验性、迭代中的工作台，而不是已经定型的产品工程。
-
-目前已具备的基础包括：
-
-- 使用根目录 `sbt` 工程统一构建
-- 将 `VexRiscv` 相关源码直接纳入当前仓库，便于本地修改和实验
-- 保留一个最小的自定义 SIMD add 示例，用于验证向量路径和工具链流程
-- 保留项目自有的 `vela` 命名空间，作为后续自定义模块、顶层和仿真入口的落脚点
-
-因此，这个仓库既包含“当前正在验证的向量加速路径”，也包含“后续用于扩展成更完整架构的基础脚手架”。
-
-## 协作约定
-
-对仓库内容做分析或修改时，优先遵循两个原则：
-
-- 修改 `docs/` 下文档前，先阅读 `docs/README.md`，按其中的分类和最小必要读取原则组织文档工作
-- 分析问题时坚持第一性原理，先根据代码、构建脚本和验证路径独立判断，再决定是否接受已有结论或用户假设
-
-## 临时文件结构
-
-下面的目录说明反映的是当前仓库的临时组织方式，后续随着架构收敛可能会继续调整。
-
-### 顶层目录
-
-- `build.sbt`
-  根 `sbt` 构建入口，当前整个工程从这里编译。
-- `hw/`
-  硬件源码、生成结果和导出 RTL 的主要工作区。
-- `project/`
-  `sbt` 工程元数据和构建缓存相关目录。
-- `scripts/`
-  项目级辅助脚本，目前包含最小向量 add demo 的一键运行脚本。
-- `third_party/`
-  第三方依赖源码，目前最重要的是 `VexRiscv`。
-- `simWorkspace/`
-  仿真运行过程中产生的工作目录和中间文件。
-- `target/`
-  `sbt` 编译输出和缓存目录。
-
-### `hw/` 关键子树
-
-- `hw/spinal/vexriscv`
-  当前主开发区之一。这里放的是直接参与根工程编译的 `VexRiscv` 相关源码，包括 CPU、插件和 demo 入口。向量扩展、自定义指令路径以及后续多加速器调度机制，都会优先围绕这里展开。
-- `hw/spinal/vela`
-  当前项目自定义顶层与项目自有实现区。这里承接独立于 `VexRiscv` 内核源码之外的自研模块、系统级封装、轻量向量插件、生成入口和仿真代码，和 upstream `vexriscv.demo` 做明确隔离。
-- `hw/spinal/spinal/lib/eda/icestorm`
-  为当前工程中部分 `VexRiscv` 示例保留的附带依赖代码。
-- `hw/gen`
-  生成过程产生的中间结果目录。
-- `hw/verilog`
-  导出的 Verilog 输出目录。
-- `hw/vhdl`
-  导出的 VHDL 输出目录。
-
-### `third_party/` 关键子树
-
-- `third_party/VexRiscv`
-  上游 `VexRiscv` 仓库的 vendor 副本，包含原始文档、测试、C/CPP 回归环境和示例。这个目录既是参考基线，也是当前 demo 脚本依赖的测试资源来源。
-
-### `scripts/` 当前用途
-
-- `scripts/run_light_vec_add_demo.sh`
-  一键运行当前最小向量 add 验证流程：生成带自定义 SIMD add 的 `VexRiscv` RTL、编译测试程序并运行回归。
-
-## 快速开始
-
-### 1. 编译整个工程
+Generate the current `Vela` RTL:
 
 ```sh
-sbt compile
+sbt "runMain vela.GenVela"
 ```
 
-### 2. 生成当前最小向量加速示例对应的 CPU RTL
+## Project Structure
 
-```sh
-sbt "runMain vexriscv.demo.GenCustomSimdAdd"
+```text
+vela
+├── build.sbt
+├── docs
+├── hw
+│   ├── gen
+│   ├── spinal
+│   │   ├── vela
+│   │   └── vexriscv
+│   └── verilator
+├── README.md
+└── scripts
 ```
 
-### 3. 运行一键 demo
+## License
 
-```sh
-./scripts/run_light_vec_add_demo.sh
-```
-
-这个 demo 当前主要用于验证一条最小向量路径：
-
-- 一个 32 位寄存器承载 4 个 8 位 lane
-- 对各个 lane 执行并行加法
-- 由 `VexRiscv` 自定义扩展路径发起和验证这条加速能力
-
-## 后续规划
-
-后续工作会围绕以下几个方向继续推进：
-
-- 从单一 SIMD add 示例扩展到更多基础向量算子
-- 明确向量功能单元的接口组织、调度方式和状态管理方式
-- 逐步从“单个自定义指令加速”演进到“多个向量加速器协同”
-- 为最终的张量级组合加速能力建立更清晰的硬件与软件协同边界
-
-换句话说，这个仓库当前的重点不是追求一次性完成最终形态，而是先把每一层能力做成可运行、可验证、可继续叠加的基础模块。
+MIT. See [LICENSE](./LICENSE)

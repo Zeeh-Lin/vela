@@ -35,87 +35,81 @@ object VelaPlugin {
     require(laneCount == 2, "Vela v1 uArch baseline requires exactly 2 lanes")
     require(bankCountPerLane == 2, "Vela v1 uArch baseline requires exactly 2 banks per lane")
     require(vectorRegisterCount == 8, "Vela v1 ISA defines architectural vector registers v0..v7")
-    require(maxVectorLen > 0)
+    require(maxVectorLen == 8, "Vela v1 baseline fixes maxVectorLen at 8 elements")
     require(elementWidth == 32, "Vela v1 currently assumes 32-bit elements")
 
     val laneDepthPerVReg: Int = (maxVectorLen + laneCount - 1) / laneCount
     val slotCountPerBank: Int = (vectorRegisterCount * laneDepthPerVReg + bankCountPerLane - 1) / bankCountPerLane
   }
 
-  private val OpcodeVl = 0x0B
-  private val OpcodeVs = 0x2B
-  private val OpcodeVa = 0x5B
+  private val Any5 = "-----"
+  private val Zero5 = "00000"
+  private val Zero6 = "000000"
+  private val VmDisabled = "0"
+  private val VmEnabled = "1"
 
-  private val Funct3Vv = 0x0
-  private val Funct3Vx = 0x1
-  private val Funct3Move = 0x2
-  private val Funct3Config = 0x3
+  private val OpcodeVlBits = "0001011"
+  private val OpcodeVsBits = "0101011"
+  private val OpcodeVaBits = "1011011"
 
-  private val FunctAdd = 0x00
-  private val FunctSub = 0x01
-  private val FunctMul = 0x02
-  private val FunctMacc = 0x03
-  private val FunctMin = 0x04
-  private val FunctMax = 0x05
+  private val Funct3VvBits = "000"
+  private val Funct3VxBits = "001"
+  private val Funct3MoveBits = "010"
+  private val Funct3ConfigBits = "011"
+  private val Funct3MemBits = "010"
 
-  private val FunctMvvx = 0x10
-  private val FunctMsx = 0x11
-  private val FunctMxs = 0x12
+  private val Funct6AddBits = "000000"
+  private val Funct6SubBits = "000001"
+  private val Funct6MulBits = "000010"
+  private val Funct6MaccBits = "000011"
+  private val Funct6MinBits = "000100"
+  private val Funct6MaxBits = "000101"
 
-  private def dc(width: Int): String = "-" * width
+  private val Funct6MvvxBits = "010000"
+  private val Funct6MvsxBits = "010001"
+  private val Funct6MvxsBits = "010010"
 
-  private def bits(value: Int, width: Int): String = {
-    val raw = BigInt(value).toString(2)
-    ("0" * width + raw).takeRight(width)
-  }
-
-  private def pattern(parts: String*): MaskedLiteral = MaskedLiteral(parts.mkString)
-
-  private def vaPattern(
-      funct6: Int,
-      funct3: Int,
-      src2: String = dc(5),
-      src1: String = dc(5),
-      dest: String = dc(5),
-      vm: Int = 1
+  private def vAtirhPattern(
+      funct6: String,
+      funct3: String,
+      src2: String = Any5,
+      src1: String = Any5,
+      dest: String = Any5,
+      vm: String = VmEnabled
   ): MaskedLiteral = {
-    pattern(bits(funct6, 6), bits(vm, 1), src2, src1, bits(funct3, 3), dest, bits(OpcodeVa, 7))
+    MaskedLiteral(s"$funct6$vm$src2$src1$funct3$dest$OpcodeVaBits")
   }
 
-  private def cfgPattern(useImmediate: Boolean): MaskedLiteral = {
-    pattern(
-      bits(0, 6),
-      if (useImmediate) "1" else "0",
-      if (useImmediate) dc(5) else bits(0, 5),
-      if (useImmediate) bits(0, 5) else dc(5),
-      bits(Funct3Config, 3),
-      dc(5),
-      bits(OpcodeVa, 7)
-    )
+  private def vStvlPattern(useImm: Boolean): MaskedLiteral = {
+    if (useImm) {
+      MaskedLiteral(s"$Zero6$VmEnabled$Any5$Zero5$Funct3ConfigBits$Any5$OpcodeVaBits")
+    } else {
+      MaskedLiteral(s"$Zero6$VmDisabled$Zero5$Any5$Funct3ConfigBits$Any5$OpcodeVaBits")
+    }
   }
 
-  private def memPattern(opcode: Int): MaskedLiteral = {
-    pattern(bits(0, 6), "1", bits(0, 5), dc(5), bits(2, 3), dc(5), bits(opcode, 7))
+  private def vMemPattern(opcode: String): MaskedLiteral = {
+    MaskedLiteral(s"$Zero6$VmEnabled$Zero5$Any5$Funct3MemBits$Any5$opcode")
   }
 }
 
-class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.VelaPluginConfig()) extends Plugin[VexRiscv] {
+class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.VelaPluginConfig())
+    extends Plugin[VexRiscv] {
   import VelaPlugin._
 
-  private val vRegIndexWidth = log2Up(pluginConfig.vectorRegisterCount) max 1
+  private val vRegIdxWidth = log2Up(pluginConfig.vectorRegisterCount) max 1
   private val vlWidth = log2Up(pluginConfig.maxVectorLen + 1) max 1
-  private val elemIndexWidth = log2Up(pluginConfig.maxVectorLen) max 1
-  private val laneIndexWidth = log2Up(pluginConfig.laneCount) max 1
-  private val bankIndexWidth = log2Up(pluginConfig.bankCountPerLane) max 1
-  private val slotIndexWidth = log2Up(pluginConfig.slotCountPerBank) max 1
-  private val addressMathWidth = 32
+  private val elemIdxWidth = log2Up(pluginConfig.maxVectorLen) max 1
+  private val laneIdxWidth = log2Up(pluginConfig.laneCount) max 1
+  private val bankIdxWidth = log2Up(pluginConfig.bankCountPerLane) max 1
+  private val slotIdxWidth = log2Up(pluginConfig.slotCountPerBank) max 1
 
-  val IS_VELA = new Stageable(Bool()).setCompositeName(this, "IS_VELA")
-  val VELA_CMD_KIND = new Stageable(CommandKind()).setCompositeName(this, "VELA_CMD_KIND")
-  val VELA_FORM = new Stageable(OperandForm()).setCompositeName(this, "VELA_FORM")
-  val VELA_ARITH_OP = new Stageable(ArithmeticOp()).setCompositeName(this, "VELA_ARITH_OP")
-  val VELA_WRITE_RD = new Stageable(Bool()).setCompositeName(this, "VELA_WRITE_RD")
-  val VELA_SETVL_USE_IMMEDIATE = new Stageable(Bool()).setCompositeName(this, "VELA_SETVL_USE_IMMEDIATE")
+  object IS_VELA extends Stageable(Bool())
+  object VELA_CMD_KIND extends Stageable(CommandKind())
+  object VELA_FORM extends Stageable(OperandForm())
+  object VELA_ARITH_OP extends Stageable(ArithmeticOp())
+  object VELA_WRITE_RD extends Stageable(Bool())
+  object VELA_SETVL_USE_IMM extends Stageable(Bool())
 
   var debugCommandValid: Bool = null
   var debugLifecycle: Bits = null
@@ -132,9 +126,9 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
   private var dBusAccess: DBusAccess = null
 
   case class PhysicalAddress() extends Bundle {
-    val laneIdx = UInt(laneIndexWidth bits)
-    val bankIdx = UInt(bankIndexWidth bits)
-    val slotIdx = UInt(slotIndexWidth bits)
+    val laneIdx = UInt(laneIdxWidth bits)
+    val bankIdx = UInt(bankIdxWidth bits)
+    val slotIdx = UInt(slotIdxWidth bits)
   }
 
   private def clampVl(raw: UInt): UInt = {
@@ -148,21 +142,12 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
 
   private def mapArchToPhysical(vRegIdx: UInt, elemIdx: UInt): PhysicalAddress = {
     val physical = PhysicalAddress()
-    val vRegIdxExt = UInt(addressMathWidth bits)
-    val elemIdxExt = UInt(addressMathWidth bits)
-    val lanePosIdx = UInt(addressMathWidth bits)
-    val laneBaseIdx = UInt(addressMathWidth bits)
-    val laneElemOffset = UInt(addressMathWidth bits)
-
-    vRegIdxExt := vRegIdx.resized
-    elemIdxExt := elemIdx.resized
-    laneBaseIdx := (vRegIdxExt * U(pluginConfig.laneDepthPerVReg, addressMathWidth bits)).resize(addressMathWidth)
-    laneElemOffset := (elemIdxExt / U(pluginConfig.laneCount, addressMathWidth bits)).resize(addressMathWidth)
-    lanePosIdx := (laneBaseIdx + laneElemOffset).resize(addressMathWidth)
-
-    physical.laneIdx := (elemIdxExt % U(pluginConfig.laneCount, addressMathWidth bits)).resized
-    physical.bankIdx := (lanePosIdx % U(pluginConfig.bankCountPerLane, addressMathWidth bits)).resized
-    physical.slotIdx := (lanePosIdx / U(pluginConfig.bankCountPerLane, addressMathWidth bits)).resized
+    // Vela v1 fixes maxVectorLen=8 on a 2-lane, 2-bank baseline, so the
+    // coordinate transform collapses to pure bit wiring:
+    // laneIdx = elemIdx[0], bankIdx = elemIdx[1], slotIdx = {vRegIdx, elemIdx[2]}.
+    physical.laneIdx := elemIdx(0).asUInt.resized
+    physical.bankIdx := elemIdx(1).asUInt.resized
+    physical.slotIdx := (vRegIdx.asBits ## elemIdx(2).asBits).asUInt
     physical
   }
 
@@ -172,10 +157,10 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
     decoderService.addDefault(VELA_FORM, OperandForm.NONE)
     decoderService.addDefault(VELA_ARITH_OP, ArithmeticOp.NONE)
     decoderService.addDefault(VELA_WRITE_RD, False)
-    decoderService.addDefault(VELA_SETVL_USE_IMMEDIATE, False)
+    decoderService.addDefault(VELA_SETVL_USE_IMM, False)
   }
 
-  private def registerInstructionDecodes(pipeline: VexRiscv, decoderService: DecoderService): Unit = {
+  private def regInstrDecodes(pipeline: VexRiscv, decoderService: DecoderService): Unit = {
     import pipeline.config._
 
     def velaActions(
@@ -184,7 +169,7 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         arithOp: ArithmeticOp.C = ArithmeticOp.NONE,
         writeRd: Boolean = false,
         rs1Use: Boolean = false,
-        useImmediateVl: Boolean = false
+        useImmVl: Boolean = false
     ): List[(Stageable[_ <: BaseType], Any)] = {
       List(
         IS_VELA -> True,
@@ -192,7 +177,7 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         VELA_FORM -> form,
         VELA_ARITH_OP -> arithOp,
         VELA_WRITE_RD -> Bool(writeRd),
-        VELA_SETVL_USE_IMMEDIATE -> Bool(useImmediateVl),
+        VELA_SETVL_USE_IMM -> Bool(useImmVl),
         REGFILE_WRITE_VALID -> Bool(writeRd),
         BYPASSABLE_EXECUTE_STAGE -> False,
         BYPASSABLE_MEMORY_STAGE -> False,
@@ -202,51 +187,69 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
       )
     }
 
-    def addArith(funct6: Int, op: ArithmeticOp.C): Unit = {
-      decoderService.add(vaPattern(funct6, Funct3Vv), velaActions(CommandKind.ARITH, OperandForm.VV, op))
-      decoderService.add(vaPattern(funct6, Funct3Vx), velaActions(CommandKind.ARITH, OperandForm.VX, op, rs1Use = true))
+    def addArith(funct6: String, op: ArithmeticOp.C): Unit = {
+      decoderService.add(
+        vAtirhPattern(funct6, Funct3VvBits),
+        velaActions(CommandKind.ARITH, OperandForm.VV, op)
+      )
+      decoderService.add(
+        vAtirhPattern(funct6, Funct3VxBits),
+        velaActions(CommandKind.ARITH, OperandForm.VX, op, rs1Use = true)
+      )
     }
 
-    addArith(FunctAdd, ArithmeticOp.ADD)
-    addArith(FunctSub, ArithmeticOp.SUB)
-    addArith(FunctMul, ArithmeticOp.MUL)
-    addArith(FunctMin, ArithmeticOp.MIN)
-    addArith(FunctMax, ArithmeticOp.MAX)
+    addArith(Funct6AddBits, ArithmeticOp.ADD)
+    addArith(Funct6SubBits, ArithmeticOp.SUB)
+    addArith(Funct6MulBits, ArithmeticOp.MUL)
+    addArith(Funct6MinBits, ArithmeticOp.MIN)
+    addArith(Funct6MaxBits, ArithmeticOp.MAX)
 
-    decoderService.add(vaPattern(FunctMacc, Funct3Vv), velaActions(CommandKind.MACC, OperandForm.VV))
     decoderService.add(
-      vaPattern(FunctMacc, Funct3Vx),
+      vAtirhPattern(Funct6MaccBits, Funct3VvBits),
+      velaActions(CommandKind.MACC, OperandForm.VV)
+    )
+    decoderService.add(
+      vAtirhPattern(Funct6MaccBits, Funct3VxBits),
       velaActions(CommandKind.MACC, OperandForm.VX, rs1Use = true)
     )
 
     decoderService.add(
-      vaPattern(FunctMvvx, Funct3Move, src2 = bits(0, 5)),
+      vAtirhPattern(Funct6MvvxBits, Funct3MoveBits, src2 = Zero5),
       velaActions(CommandKind.MOVE, OperandForm.VMV_V_X, rs1Use = true)
     )
     decoderService.add(
-      vaPattern(FunctMsx, Funct3Move, src2 = bits(0, 5)),
+      vAtirhPattern(Funct6MvsxBits, Funct3MoveBits, src2 = Zero5),
       velaActions(CommandKind.MOVE, OperandForm.VMV_S_X, rs1Use = true)
     )
     decoderService.add(
-      vaPattern(FunctMxs, Funct3Move, src1 = bits(0, 5)),
+      vAtirhPattern(Funct6MvxsBits, Funct3MoveBits, src1 = Zero5),
       velaActions(CommandKind.MOVE, OperandForm.VMV_X_S, writeRd = true)
     )
 
-    decoderService.add(cfgPattern(useImmediate = false), velaActions(CommandKind.SET_VL, writeRd = true, rs1Use = true))
     decoderService.add(
-      cfgPattern(useImmediate = true),
-      velaActions(CommandKind.SET_VL, writeRd = true, useImmediateVl = true)
+      vStvlPattern(useImm = false),
+      velaActions(CommandKind.SET_VL, writeRd = true, rs1Use = true)
+    )
+    decoderService.add(
+      vStvlPattern(useImm = true),
+      velaActions(CommandKind.SET_VL, writeRd = true, useImmVl = true)
     )
 
-    decoderService.add(memPattern(OpcodeVl), velaActions(CommandKind.LOAD, OperandForm.UNIT_STRIDE, rs1Use = true))
-    decoderService.add(memPattern(OpcodeVs), velaActions(CommandKind.STORE, OperandForm.UNIT_STRIDE, rs1Use = true))
+    decoderService.add(
+      vMemPattern(OpcodeVlBits),
+      velaActions(CommandKind.LOAD, OperandForm.UNIT_STRIDE, rs1Use = true)
+    )
+    decoderService.add(
+      vMemPattern(OpcodeVsBits),
+      velaActions(CommandKind.STORE, OperandForm.UNIT_STRIDE, rs1Use = true)
+    )
   }
 
   override def setup(pipeline: VexRiscv): Unit = {
     val decoderService = pipeline.service(classOf[DecoderService])
     dBusAccess = pipeline.service(classOf[DBusAccessService]).newDBusAccess()
     setupDecoderDefaults(decoderService)
-    registerInstructionDecodes(pipeline, decoderService)
+    regInstrDecodes(pipeline, decoderService)
   }
 
   override def build(pipeline: VexRiscv): Unit = {
@@ -257,7 +260,7 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
       val vl = Reg(UInt(vlWidth bits)) init (U(pluginConfig.maxVectorLen min 4, vlWidth bits))
       val lifecycle = Reg(CommandLifecycle()) init (CommandLifecycle.IDLE)
       val elemPhase = Reg(ElementPhase()) init (ElementPhase.IDLE)
-      val elemIdx = Reg(UInt(elemIndexWidth bits)) init (0)
+      val elemIdx = Reg(UInt(elemIdxWidth bits)) init (0)
       val scalarWriteback = Reg(Bits(32 bits)) init (0)
       val operandVs2 = Reg(Bits(pluginConfig.elementWidth bits)) init (0)
       val operandVs1 = Reg(Bits(pluginConfig.elementWidth bits)) init (0)
@@ -270,9 +273,9 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         val form = Reg(OperandForm()) init (OperandForm.NONE)
         val arithOp = Reg(ArithmeticOp()) init (ArithmeticOp.NONE)
         val writeRd = Reg(Bool()) init (False)
-        val vd = Reg(UInt(vRegIndexWidth bits)) init (0)
-        val vs1 = Reg(UInt(vRegIndexWidth bits)) init (0)
-        val vs2 = Reg(UInt(vRegIndexWidth bits)) init (0)
+        val vd = Reg(UInt(vRegIdxWidth bits)) init (0)
+        val vs1 = Reg(UInt(vRegIdxWidth bits)) init (0)
+        val vs2 = Reg(UInt(vRegIdxWidth bits)) init (0)
         val requestedVlRaw = Reg(UInt(32 bits)) init (0)
         val rs1Value = Reg(UInt(32 bits)) init (0)
         val vlAtAccept = Reg(UInt(vlWidth bits)) init (0)
@@ -290,9 +293,9 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         val rdField = instruction(11 downto 7).asUInt.resized
         val rs1Field = instruction(19 downto 15).asUInt.resized
         val rs2Field = instruction(24 downto 20).asUInt.resized
-        val vd = UInt(vRegIndexWidth bits)
-        val vs1 = UInt(vRegIndexWidth bits)
-        val vs2 = UInt(vRegIndexWidth bits)
+        val vd = UInt(vRegIdxWidth bits)
+        val vs1 = UInt(vRegIdxWidth bits)
+        val vs2 = UInt(vRegIdxWidth bits)
         val requestedVlRaw = UInt(32 bits)
 
         vd := rdField
@@ -300,7 +303,7 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         vs2 := rs2Field
         requestedVlRaw := execute.input(RS1).asUInt
 
-        when(execute.input(VELA_SETVL_USE_IMMEDIATE)) {
+        when(execute.input(VELA_SETVL_USE_IMM)) {
           requestedVlRaw := instruction(24 downto 20).asUInt.resized
         }
 
@@ -347,19 +350,37 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
       val laneCluster = new Area {
         val vrf = Vec.fill(pluginConfig.laneCount)(
           Vec.fill(pluginConfig.bankCountPerLane)(
-            Vec.fill(pluginConfig.slotCountPerBank)(Reg(Bits(pluginConfig.elementWidth bits)) init (0))
+            Vec.fill(pluginConfig.slotCountPerBank)(
+              Reg(Bits(pluginConfig.elementWidth bits)) init (0)
+            )
           )
         )
       }
 
       val sequencer = new Area {
-        val ignoresVl = command.kind === CommandKind.MOVE && command.form === OperandForm.VMV_X_S
-        val writesSingleElement = command.kind === CommandKind.MOVE && command.form === OperandForm.VMV_S_X
+        def clearCommandState(): Unit = {
+          command.valid := False
+          command.kind := CommandKind.NONE
+          command.form := OperandForm.NONE
+          command.arithOp := ArithmeticOp.NONE
+          command.writeRd := False
+          command.vd := 0
+          command.vs1 := 0
+          command.vs2 := 0
+          command.requestedVlRaw := 0
+          command.rs1Value := 0
+          command.vlAtAccept := 0
+          elemIdx := 0
+          lifecycle := CommandLifecycle.IDLE
+        }
 
-        val sourceElemIdx = UInt(elemIndexWidth bits)
+        val ignoresVl = command.kind === CommandKind.MOVE && command.form === OperandForm.VMV_X_S
+        val writesSingleElem = command.kind === CommandKind.MOVE && command.form === OperandForm.VMV_S_X
+
+        val sourceElemIdx = UInt(elemIdxWidth bits)
         sourceElemIdx := elemIdx
         when(ignoresVl) {
-          sourceElemIdx := U(0, elemIndexWidth bits)
+          sourceElemIdx := U(0, elemIdxWidth bits)
         }
 
         val dstAddr = mapArchToPhysical(command.vd, elemIdx)
@@ -369,7 +390,7 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
 
         val activeElemCount = UInt(vlWidth bits)
         activeElemCount := command.vlAtAccept
-        when(writesSingleElement && command.vlAtAccept =/= 0) {
+        when(writesSingleElem && command.vlAtAccept =/= 0) {
           activeElemCount := U(1, vlWidth bits)
         }
 
@@ -437,8 +458,10 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
         }
 
         val lsuAddress = (command.rs1Value + (elemIdx.resized << 2)).resized
-        val issueLoadCmd = command.valid && lifecycle === CommandLifecycle.ACTIVE && elemPhase === ElementPhase.ISSUE_LOAD
-        val issueStoreCmd = command.valid && lifecycle === CommandLifecycle.ACTIVE && elemPhase === ElementPhase.ISSUE_STORE
+        val issueLoadCmd =
+          command.valid && lifecycle === CommandLifecycle.ACTIVE && elemPhase === ElementPhase.ISSUE_LOAD
+        val issueStoreCmd =
+          command.valid && lifecycle === CommandLifecycle.ACTIVE && elemPhase === ElementPhase.ISSUE_STORE
 
         dBusAccess.cmd.valid := issueLoadCmd || issueStoreCmd
         dBusAccess.cmd.address := lsuAddress
@@ -503,8 +526,10 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
                 }
 
                 is(ElementPhase.READ_VS2) {
-                  when(command.kind === CommandKind.STORE || command.kind === CommandKind.ARITH || command.kind === CommandKind.MACC ||
-                    ignoresVl) {
+                  when(
+                    command.kind === CommandKind.STORE || command.kind === CommandKind.ARITH || command.kind === CommandKind.MACC ||
+                      ignoresVl
+                  ) {
                     operandVs2 := liveVs2Data
                   } otherwise {
                     operandVs2 := 0
@@ -514,12 +539,12 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
                     scalarWriteback := liveVs2Data.asSInt.resize(32).asBits
                     elemPhase := ElementPhase.IDLE
                     lifecycle := CommandLifecycle.WRITEBACK_DRAIN
-                  } elsewhen(command.kind === CommandKind.STORE) {
+                  } elsewhen (command.kind === CommandKind.STORE) {
                     elemPhase := ElementPhase.ISSUE_STORE
-                  } elsewhen((command.kind === CommandKind.ARITH || command.kind === CommandKind.MACC) &&
+                  } elsewhen ((command.kind === CommandKind.ARITH || command.kind === CommandKind.MACC) &&
                     command.form === OperandForm.VV) {
                     elemPhase := ElementPhase.READ_VS1
-                  } elsewhen(command.kind === CommandKind.MACC) {
+                  } elsewhen (command.kind === CommandKind.MACC) {
                     elemPhase := ElementPhase.READ_VD
                   } otherwise {
                     elemPhase := ElementPhase.WRITE_VD
@@ -591,20 +616,12 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
               vl := clampedRequestedVl
             }
 
-            when(execute.arbitration.isFiring || execute.arbitration.isRemoved) {
-              command.valid := False
-              command.kind := CommandKind.NONE
-              command.form := OperandForm.NONE
-              command.arithOp := ArithmeticOp.NONE
-              command.writeRd := False
-              command.vd := 0
-              command.vs1 := 0
-              command.vs2 := 0
-              command.requestedVlRaw := 0
-              command.rs1Value := 0
-              command.vlAtAccept := 0
-              elemIdx := 0
-              lifecycle := CommandLifecycle.IDLE
+            when(command.writeRd) {
+              when(execute.arbitration.isFiring || execute.arbitration.isRemoved) {
+                clearCommandState()
+              }
+            } otherwise {
+              clearCommandState()
             }
           }
         }
@@ -613,13 +630,29 @@ class VelaPlugin(val pluginConfig: VelaPlugin.VelaPluginConfig = VelaPlugin.Vela
 
     execute plug new Area {
       val isVelaInstruction = execute.arbitration.isValid && execute.input(IS_VELA)
+      val shouldHoldInExecute = isVelaInstruction && state.lifecycle =/= CommandLifecycle.COMPLETE && (execute.input(
+        VELA_WRITE_RD
+      ) || state.command.valid)
 
-      when(isVelaInstruction && state.lifecycle =/= CommandLifecycle.COMPLETE) {
+      when(shouldHoldInExecute) {
         execute.arbitration.haltItself := True
+      }
+
+      when(state.hostInterface.accept && !execute.input(VELA_WRITE_RD)) {
+        // Let non-scalar-writeback Vela commands live in command registers so the
+        // shared dBus path can drain the scalar pipeline and take ownership.
+        execute.arbitration.removeIt := True
+        decode.arbitration.haltItself := True
       }
 
       when(isVelaInstruction && execute.input(VELA_WRITE_RD)) {
         execute.output(REGFILE_WRITE_DATA) := state.scalarWriteback
+      }
+    }
+
+    decode plug new Area {
+      when(state.command.valid && !state.command.writeRd) {
+        decode.arbitration.haltItself := True
       }
     }
 

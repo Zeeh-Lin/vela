@@ -1,34 +1,56 @@
-# Root-level tooling
-node_modules/
-.vscode/
-.idea/
-
-# OS/editor noise
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
-*~
-
-# Legacy processor build output
-processor/build/
-
-# Prototype generated output
-prototype/target/
-prototype/project/target/
-prototype/project/project/
-prototype/.bsp/
-prototype/.metals/
-prototype/.scala-build/
-prototype/rtl/
-
-# Common simulation/generated files
+*.class
 *.log
-*.tmp
 *.bak
-*.jou
-*.wdb
+node_modules/
+.agents/
+AGENTS.md
+.vscode/
+
+third_party/VexRiscv
+
+# sbt specific
+.bsp/
+.cache/
+.history/
+.lib/
+dist/*
+target
+lib_managed/
+src_managed/
+project/boot/
+project/project
+project/plugins/project/
+
+# Scala-IDE specific
+.scala_dependencies
+.worksheet
+.bloop
+
+.idea
+out
+
+# Metals
+.metals
+project/metals.sbt
+
+# Eclipse
+bin/
+.classpath
+.project
+.settings
+.cache-main
+
+#User
+/*.vhd
+/*.v
+/cpu*.yaml
+*.cf
+*.json
 *.vcd
-*.fst
-*.gtkw
-*.lst
+!tester/src/test/resources/*.vhd
+
+
+hw/gen/
+simWorkspace/
+tmp/
+null

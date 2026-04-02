@@ -1,8 +1,0 @@
-[submodule "am-kernels"]
-	path = am-kernels
-	url = https://github.com/Zeeh-Lin/my-am-kernels.git
-	branch = vex
-[submodule "abstract-machine"]
-	path = abstract-machine
-	url = https://github.com/Zeeh-Lin/my-abstract-machine.git
-	branch = vex

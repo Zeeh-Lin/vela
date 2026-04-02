@@ -29,12 +29,12 @@ vela
 ├── docs
 ├── hw
 │   ├── gen
-│   ├── spinal
-│   │   ├── vela
-│   │   └── vexriscv
-│   └── verilator
+│   └── spinal
+│       ├── vela
+│       └── vexriscv
 ├── README.md
-└── scripts
+├── scripts
+└── verif
 ```
 
 ## License

@@ -1,4 +1,4 @@
-VELA_FILE ?= ../../gen/Vela.v
+VELA_FILE ?= ../../hw/gen/Vela.v
 VERILATOR ?= verilator
 THREAD_COUNT ?= $(shell nproc 2>/dev/null || echo 1)
 TRACE_FILE ?= vela_vsetvl_smoke.fst

@@ -223,7 +223,7 @@ Vela v1 在描述向量存储与数据搬运时，明确区分两套坐标系：
 其中：
 
 - `vRegIdx` 表示架构向量寄存器索引，对应 `v0` 到 `v7`
-- `elemIdx` 表示给定架构向量寄存器内的元素索引，范围为 `0 .. maxVectorLen - 1`
+- `elemIdx` 表示给定架构向量寄存器内的元素索引，范围为 `0 .. 7`
 - `laneIdx` 表示单实例 Vela 共享 `Lane Cluster` 中的 lane 索引，是实例内全局概念
 - `bankIdx` 表示所选 lane 的 `VRF Slice` 内的 bank 索引，是 lane 内局部概念
 - `slotIdx` 表示所选 bank 内的物理槽位索引，是 bank 内局部概念
@@ -252,6 +252,8 @@ Vela ISA 的架构寄存器为 `v0` 到 `v7`。
 ```text
 laneCount = 2
 bankCountPerLane = 2
+maxVectorLen = 8
+laneDepthPerVReg = 4
 ```
 
 每个 lane 持有本地 `VRF Slice`，用于保存其负责的元素子集。
@@ -265,7 +267,6 @@ bankCountPerLane = 2
 对任一架构坐标 `(vRegIdx, elemIdx)`，到物理坐标 `(laneIdx, bankIdx, slotIdx)` 的变换规则集中定义如下：
 
 ```text
-laneDepthPerVReg = ceil(maxVectorLen / laneCount)
 lanePosIdx       = vRegIdx * laneDepthPerVReg + (elemIdx / laneCount)
 
 laneIdx = elemIdx % laneCount
@@ -288,14 +289,16 @@ slotIdx = lanePosIdx / bankCountPerLane
 ```text
 laneCount = 2
 bankCountPerLane = 2
+maxVectorLen = 8
+laneDepthPerVReg = 4
 
 laneIdx    = elemIdx[0]
-lanePosIdx = vRegIdx * laneDepthPerVReg + (elemIdx >> 1)
-bankIdx    = lanePosIdx[0]
-slotIdx    = lanePosIdx >> 1
+lanePosIdx = {vRegIdx, elemIdx[2:1]}
+bankIdx    = elemIdx[1]
+slotIdx    = {vRegIdx, elemIdx[2]}
 ```
 
-因此，baseline 的坐标变换可以直接落成低成本组合逻辑：`laneIdx` 和 `bankIdx` 由低位比特给出，`slotIdx` 由右移得到；`laneDepthPerVReg` 作为 elaboration-time 常量参与地址计算。
+因此，baseline 的坐标变换可以直接落成纯取位与拼接的低成本组合逻辑：`laneIdx` 和 `bankIdx` 由 `elemIdx` 的低两位直接给出，`slotIdx` 由 `vRegIdx` 与 `elemIdx[2]` 拼接得到。
 
 因此，固定的 lane 选择规则、lane 内排列规则和 bank 轮转规则共同唯一决定 `(laneIdx, bankIdx, slotIdx)`。
 

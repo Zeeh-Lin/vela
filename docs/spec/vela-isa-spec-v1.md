@@ -54,15 +54,13 @@ Vela v1 的软件可见状态仅包括：
 - `v0` 到 `v7`：8 个通用向量寄存器
 - `vl`：当前有效向量长度
 
-每个向量寄存器包含 `maxVectorLen` 个元素槽位，每个元素固定为 32-bit。
+Vela v1 固定 `maxVectorLen = 8`。
 
-`maxVectorLen` 是实现参数，不是 ISA 常量，但对同一实现必须是固定值，并满足：
-
-- `maxVectorLen >= 1`
+因此，每个向量寄存器包含 `8` 个元素槽位，每个元素固定为 32-bit。
 
 对任意时刻，`vl` 必须满足：
 
-- `0 <= vl <= maxVectorLen`
+- `0 <= vl <= 8`
 
 ### 3.2 Element Type
 
@@ -188,7 +186,7 @@ vsetvl rd, uimm
 令 `requested` 表示来自寄存器或立即数的请求长度，则：
 
 ```text
-new_vl = min(requested, maxVectorLen)
+new_vl = min(requested, 8)
 vl = new_vl
 x[rd] = zero_extend(new_vl)
 ```
@@ -198,7 +196,7 @@ x[rd] = zero_extend(new_vl)
 - `vsetvl` 是返回式简化模型
 - v1 不引入 `vtype` 协商
 - 立即数形式与寄存器形式具有相同的软件可见语义
-- 软件可以通过请求一个大于实现能力上限的长度并读取 `rd`，获知当前实现的 `maxVectorLen`
+- 软件可以通过请求一个大于实现能力上限的长度并读取 `rd`，观测到 v1 的固定上限 `8`
 
 ### 5.3 `vld.v`
 
